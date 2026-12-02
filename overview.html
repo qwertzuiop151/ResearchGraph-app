@@ -95,7 +95,7 @@ button{cursor:pointer;background:none;border:0;text-align:left}
 .cb.r{width:14px;height:14px;border-radius:50%;margin-top:2px}
 .cb.r svg{width:10px;height:10px}
 .tm{min-width:0;line-height:1.35}
-.tt{display:inline;text-align:left;overflow-wrap:anywhere;padding:0;font-weight:600}
+.tt{display:inline;text-align:left;overflow-wrap:anywhere;white-space:pre-line;padding:0;font-weight:600} /* pre-line: Zeilenumbrueche im Titel bleiben sichtbar (wie im Detailfeld); sonst verhaelt sich der Text wie normal */
 .tt:hover{text-decoration:underline;text-decoration-color:var(--ink-4);text-underline-offset:2px}
 .t.blocked .tt{color:var(--ink-2)}
 .star{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:3px}
@@ -377,8 +377,8 @@ mark{background:#F0E442;color:#172033;border-radius:2px;padding:0 1px}
 .arow .x{display:block;text-align:left;padding:0;color:var(--ink)}
 .arow:first-child{border-top:0}
 .arow:hover{background:var(--hover)}
-.arow .x{flex:1;min-width:0;overflow-wrap:anywhere}
-.arow small{display:block;color:var(--ink-3);font-size:11.5px}
+.arow .x{flex:1;min-width:0;overflow-wrap:anywhere;white-space:pre-line}
+.arow small{display:block;color:var(--ink-3);font-size:11.5px;white-space:normal}
 .agrp{font-size:12px;font-weight:700;color:var(--ink-2);margin:12px 0 4px}
 
 /* Farbe = Projekt, Art = Form — auf einen Blick erkennbar, was was ist, ohne zweites Farbsystem.
@@ -441,6 +441,7 @@ button.ce.du.soon:hover{background:#E07B00}
 button.ce.du.today:hover,button.ce.du.late:hover{background:#8F1010}
 .ce.jr span,.ce.cl span,.ce.id span,.ce.ac span{color:var(--ink-2)}
 .ce.cl span,.ce.jr span,.ce.id span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ce.du span{white-space:pre-line}
 .ce .eb{width:3px;align-self:stretch;background:var(--c);flex-shrink:0;border-radius:2px}
 .ab.gcab{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink-2)}
 [data-theme="dark"] .ab.gcab{box-shadow:inset 0 0 0 1.5px var(--ink-2)}
@@ -689,7 +690,8 @@ div.ce.gc{cursor:default}
 [data-phone] .cdn .cadd{visibility:visible;width:42px;height:30px;margin-top:0;font-size:20px}
 [data-phone] .ce{font-size:14.5px;line-height:20px;padding:5px 6px;margin-top:3px;gap:8px}
 [data-phone] .ab{font-size:12px;line-height:20px;min-width:30px}
-[data-phone] .ce.cl span,[data-phone] .ce.jr span,[data-phone] .ce.id span{white-space:normal}
+[data-phone] .ce.jr span{white-space:normal}
+[data-phone] .ce.cl span,[data-phone] .ce.id span{white-space:pre-line}
 [data-phone] .ce.gc small{font-size:13px}
 [data-phone] .cea{gap:0 6px}
 [data-phone] .cea .ce{white-space:normal;max-width:100%}
