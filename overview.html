@@ -1884,14 +1884,14 @@ function journalBody(p,d,bare){ // bare: nur die Tage, ohne den Schreiben-Knopf 
 // 10. FELDER (Tasks, Schritte, Ideen, eigene Kalendereintraege; Elemente werden in der App nur angelegt, Journal-Abschnitte nur angehaengt)
 // ════════════════════════════════════════════════════════════════════════════
 const FIELDS={
-  'todo.text':{req:true,get:([p,i])=>findT(p,i)?.text,set:([p,i],v,d)=>{const t=d.todos.find(x=>x.id===i);t.text=v;t.modifiedAt=nowIso();}},
+  'todo.text':{req:true,ml:true,get:([p,i])=>findT(p,i)?.text,set:([p,i],v,d)=>{const t=d.todos.find(x=>x.id===i);t.text=v;t.modifiedAt=nowIso();}},
   'todo.notes':{get:([p,i])=>findT(p,i)?.notes,set:([p,i],v,d)=>{const t=d.todos.find(x=>x.id===i);t.notes=v;t.modifiedAt=nowIso();}},
   'todo.blockedBy':{get:([p,i])=>findT(p,i)?.blockedBy,set:([p,i],v,d)=>{const t=d.todos.find(x=>x.id===i);t.blockedBy=v||null;t.modifiedAt=nowIso();}},
   'todo.failedReason':{get:([p,i])=>findT(p,i)?.failedReason,set:([p,i],v,d)=>{const t=d.todos.find(x=>x.id===i);t.failedReason=v||null;t.modifiedAt=nowIso();}},
   'step.failedReason':{get:([p,t,s])=>findS(p,t,s)?.failedReason,set:([p,t,s],v,d)=>{const tt=d.todos.find(x=>x.id===t);tt.subtasks.find(x=>x.id===s).failedReason=v||null;tt.modifiedAt=nowIso();}},
-  'step.text':{req:true,get:([p,t,s])=>findS(p,t,s)?.text,set:([p,t,s],v,d)=>{const tt=d.todos.find(x=>x.id===t);tt.subtasks.find(x=>x.id===s).text=v;tt.modifiedAt=nowIso();}},
+  'step.text':{req:true,ml:true,get:([p,t,s])=>findS(p,t,s)?.text,set:([p,t,s],v,d)=>{const tt=d.todos.find(x=>x.id===t);tt.subtasks.find(x=>x.id===s).text=v;tt.modifiedAt=nowIso();}},
   'step.notes':{get:([p,t,s])=>findS(p,t,s)?.notes,set:([p,t,s],v,d)=>{const tt=d.todos.find(x=>x.id===t);tt.subtasks.find(x=>x.id===s).notes=v;tt.modifiedAt=nowIso();}},
-  'idea.title':{req:true,get:([p,i])=>S.data[p]?.ideas.find(x=>x.id===i)?.title,set:([p,i],v,d)=>{const x=d.ideas.find(y=>y.id===i);x.title=v;x.modifiedAt=nowIso();}},
+  'idea.title':{req:true,ml:true,get:([p,i])=>S.data[p]?.ideas.find(x=>x.id===i)?.title,set:([p,i],v,d)=>{const x=d.ideas.find(y=>y.id===i);x.title=v;x.modifiedAt=nowIso();}},
   'idea.desc':{get:([p,i])=>S.data[p]?.ideas.find(x=>x.id===i)?.desc,set:([p,i],v,d)=>{const x=d.ideas.find(y=>y.id===i);x.desc=v;x.modifiedAt=nowIso();}},
   // Eigene Kalendereintraege: Schluessel 'cal.<feld>|own|<id>'; set bekommt die Liste calendar.events (changeCal). Leere Felder werden nicht gespeichert.
   'cal.title':{req:true,get:([,i])=>findCalEv('own',i)?.title,set:([,i],v,L)=>{const e=L.find(x=>x.id===i);e.title=v;e.modifiedAt=nowIso();}},
@@ -1906,10 +1906,13 @@ function _f(key){const a=key.split('|');const f=FIELDS[a[0]];return f?{f,args:a.
 function exists(key){const a=key.split('|');if(a[0].startsWith('todo'))return !!findT(a[1],a[2]);if(a[0].startsWith('step'))return !!findS(a[1],a[2],a[3]);if(a[0].startsWith('idea'))return !!S.data[a[1]]?.ideas.some(x=>x.id===a[2]);if(a[0].startsWith('cal'))return !!findCalEv('own',a[2]);return false;}
 function commitTitle(key,raw){
   const x=_f(key);if(!x||!exists(key))return;
-  const v=String(raw).replace(/\s*\n\s*/g,' ').trim();
   const cur=String(x.f.get(x.args)||'').trim();
+  // Titel von Tasks, Schritten und Ideen (ml) duerfen Zeilenumbrueche haben (kommen aus den Daten); hat der gespeicherte Titel welche, bleiben sie beim Bearbeiten erhalten.
+  // Sonst wie bisher: eingefuegte Umbrueche werden zu Leerzeichen, jedes andere Feld bleibt einzeilig.
+  const keep=!!x.f.ml&&/[\r\n]/.test(cur);
+  const v=keep?String(raw).replace(/\r\n?/g,'\n').trim():String(raw).replace(/\s*\n\s*/g,' ').trim();
   if(x.f.req&&!v){toast('A title can’t be empty — kept the old one.');render();return;}
-  if(v===cur)return;
+  if(v===(keep?cur.replace(/\r\n?/g,'\n'):cur))return;
   if(x.f.chk){const m=x.f.chk(v);if(m){toast(m);render();return;}}
   _chg(key,x,v);
 }
