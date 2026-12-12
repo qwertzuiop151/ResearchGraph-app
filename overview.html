@@ -97,7 +97,7 @@ button{cursor:pointer;background:none;border:0;text-align:left}
 .tm{min-width:0;line-height:1.35}
 .tt{display:inline;text-align:left;overflow-wrap:anywhere;padding:0;font-weight:600}
 .tt:hover{text-decoration:underline;text-decoration-color:var(--ink-4);text-underline-offset:2px}
-.t.blocked .tt{color:var(--ink-2)}
+.t.blocked .tt,.s.blocked .tt{color:var(--ink-2)}
 .star{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:3px}
 .sl{display:flex;gap:4px;align-items:flex-start;font-size:11.5px;color:var(--ink-3);margin-top:1px}
 .sl svg{width:11px;height:11px;flex-shrink:0;margin-top:2px}
@@ -160,7 +160,7 @@ button{cursor:pointer;background:none;border:0;text-align:left}
 .el small{display:block;color:var(--ink-3);font-size:11.5px;overflow-wrap:anywhere}
 .jd{display:flex;gap:8px;width:100%;padding:4px;border-radius:6px}
 .jd:hover{background:var(--hover)}
-.jd .d{width:52px;flex-shrink:0;font-weight:600;font-variant-numeric:tabular-nums}
+.jd .d{min-width:52px;flex-shrink:0;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .jd .x{flex:1;min-width:0;color:var(--ink-2);font-size:12px}
 .jd .x div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
@@ -200,7 +200,7 @@ mark{background:#F0E442;color:#172033;border-radius:2px;padding:0 1px}
 .btn[disabled]{opacity:.5;cursor:default}
 .dsec{margin-top:16px}
 .dsec h3{font-size:12.5px;font-weight:700;color:var(--ink-2);margin-bottom:6px;display:flex;gap:6px;align-items:center}
-.dsec h3 .lbtn{margin-left:auto;font-weight:400}
+.dsec h3 .lbtn{margin-left:auto;font-weight:400;flex-shrink:0;white-space:nowrap}
 .inl{width:100%;padding:4px 8px;border:1px solid var(--rule-2);border-radius:6px}
 .inl:focus{outline:none;border-color:var(--ink)}
 .edit textarea{display:block;width:100%;min-height:140px;padding:8px 10px;border:1px solid var(--ink);border-radius:6px;font:13px/1.5 var(--mono);resize:vertical}
@@ -467,7 +467,13 @@ div.ce.gc{cursor:default}
 .dr-b .stpick.sub{margin-left:32px}
 .stpick .seg{background:var(--paper)}
 /* Status-Auswahl mit der Maus: kleine Liste direkt rechts neben dem Kaestchen, ueber der Zeile statt darunter — kurzer Mausweg, nichts verschiebt sich */
-.stpop-w{position:fixed;z-index:39}
+.dr-find{display:flex;align-items:center;gap:6px;padding:6px 14px;background:var(--hover);border-bottom:1px solid var(--rule);font-size:12px;color:var(--ink-2);flex-shrink:0}
+.dr-find span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dr-b mark.cur{outline:2px solid var(--ink);outline-offset:1px}
+.sl.sn{font-style:italic;color:var(--ink-2)}
+[data-phone] .dr-find{font-size:13.5px;padding:8px 14px}
+[data-phone] .dr-find .lbtn{min-height:34px;padding:4px 10px}
+.stpop-w{position:fixed;z-index:55}
 .stpop{background:var(--paper);border:1px solid var(--ink-3);border-radius:8px;box-shadow:0 8px 24px rgba(10,16,28,.28);padding:4px}
 .stpop button{display:flex;align-items:center;gap:8px;width:100%;height:28px;padding:0 12px 0 6px;border-radius:5px;font-size:13px;color:var(--ink);white-space:nowrap}
 .stpop button:hover{background:var(--hover);box-shadow:inset 0 0 0 1.5px var(--ink-3)}
@@ -707,11 +713,14 @@ function _uid(prefix){return (prefix||'id')+'_'+crypto.randomUUID().replace(/-/g
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 // Suchtreffer im Text markieren (wie esc, Fundstellen in <mark>)
 function hl(s){s=String(s==null?'':s);const q=qq();if(!q)return esc(s);const lo=s.toLowerCase();if(lo.length!==s.length)return esc(s);let o='',i=0,j;while((j=lo.indexOf(q,i))>=0){o+=esc(s.slice(i,j))+'<mark>'+esc(s.slice(j,j+q.length))+'</mark>';i=j+q.length;}return o+esc(s.slice(i));}
+// Suchtreffer innerhalb gerenderter Markdown-/HTML-Bloecke markieren, ohne Tags oder Entities zu beschaedigen
+function hlHtml(h){const q=qq();if(!q||!h)return h;return String(h).replace(/(<[^>]+>)|([^<]+)/g,(m,tag,txt)=>{if(tag)return tag;const dec=txt.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&');return hl(dec);});}
 function clone(o){return JSON.parse(JSON.stringify(o));}
 function nowIso(){return new Date().toISOString();}
 function fmtDate(iso,o){if(!iso)return '';const d=new Date(String(iso).length===10?iso+'T12:00:00':iso);return isNaN(d)?String(iso):d.toLocaleDateString('en-GB',o||{day:'numeric',month:'short',year:'numeric'});}
-function fmtDT(iso){if(!iso)return '';const d=new Date(iso);return isNaN(d)?String(iso):d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});}
-function snip(s,n){s=String(s||'').replace(/```[\s\S]*?```/g,' ').replace(/[#*_`>|~]+/g,' ').replace(/\s+/g,' ').trim();return n&&s.length>n?s.slice(0,n-1)+'…':s;}
+function fmtShort(iso){if(!iso)return '';const d=new Date(String(iso).length===10?iso+'T12:00:00':iso);if(isNaN(d))return String(iso);return d.toLocaleDateString('en-GB',d.getFullYear()===new Date().getFullYear()?{day:'numeric',month:'short'}:{day:'numeric',month:'short',year:'numeric'});}
+function fmtDT(iso){if(!iso)return '';const d=new Date(iso);return isNaN(d)?String(iso):d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});}
+function snip(s,n){s=String(s||'').replace(/```[\s\S]*?```/g,' ').replace(/[#*`>|~]+/g,' ').replace(/(^|\s)_+|_+(\s|$)/g,'$1$2').replace(/\s+/g,' ').trim();return n&&s.length>n?s.slice(0,n-1)+'…':s;}
 function plural(n,w){return n+' '+w+(n===1?'':/(s|x|ch|sh)$/.test(w)?'es':'s');}
 function lsGet(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v!=null?v:d;}catch{return d;}}
 function lsSet(k,v){try{localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v));return true;}catch(e){console.error(e);toast('This browser could not store data ('+(e.name||'error')+').','err');return false;}}
@@ -734,7 +743,7 @@ const SI={open:'<svg class="si" viewBox="0 0 12 12" aria-hidden="true"><rect x="
 // "failed": zweiter Abschluss neben done, fuer Tasks und Schritte gleich (dieselbe Sache, nur eine Ebene tiefer),
 // immer mit Grund (failedReason, failedAt) wie beim Archivieren. Abgeschlossen = done oder failed.
 const TODO_ST=[['open','open','Open'],['in_progress','in_progress','In progress'],['blocked','blocked','Blocked'],['done','done','Done'],['failed','failed','Failed']];
-const STEP_ST=[['open','open','Open'],['in_progress','in_progress','In progress'],['done','done','Done'],['failed','failed','Failed']];
+const STEP_ST=[['open','open','Open'],['in_progress','in_progress','In progress'],['blocked','blocked','Blocked'],['done','done','Done'],['failed','failed','Failed']];
 // Bekannte Status. Der MCP nimmt jeden Text als Status an: Unbekanntes wird wie "open" gezeichnet und in der Zeile benannt, nie verschluckt (11.11.2026: ein unbekannter Status liess die Tasks-Seite leer).
 const TODO_KNOWN=new Set(TODO_ST.map(x=>x[0])),STEP_KNOWN=new Set(STEP_ST.map(x=>x[0]));
 const PRIOS=[['low','Low'],['medium','Medium'],['high','High']];
@@ -822,9 +831,86 @@ function md(src){
 }
 
 // ════════════════════════════════════════════════════════════════════════════
-// 4. DATEN — lokale Kopie in localStorage (Keys wie overview.html), Wahrheit ist der Gist
+// 4. DATEN — lokale Offline-Kopie in IndexedDB (viel Platz, haelt localStorage fuer Warteschlange/Einstellungen frei);
+//    Rueckfall auf localStorage nur in Umgebungen ohne IndexedDB. Wahrheit ist der Gist.
 // ════════════════════════════════════════════════════════════════════════════
 const S={projects:[],data:{},calendar:null}; // calendar = Block `calendar` aus dem Gist (z.B. calendar.google), in der App nur lesbar
+let _dataVer=0,_idbDead=false,_idbBusy=0,_idbDbP=null,_idbChain=Promise.resolve();
+const _hasIDB=()=>!_idbDead&&typeof indexedDB!=='undefined';
+function _idbOpen(){
+  if(!_hasIDB())return Promise.resolve(null);
+  if(_idbDbP)return _idbDbP;
+  _idbDbP=new Promise(res=>{
+    try{
+      const q=indexedDB.open('rg3_store',1);
+      q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('kv'))q.result.createObjectStore('kv');};
+      q.onsuccess=()=>{const db=q.result;db.onclose=()=>{_idbDbP=null;};res(db);};
+      q.onerror=()=>{_idbDead=true;_idbDbP=null;res(null);};
+      q.onblocked=()=>{res(null);};
+    }catch(e){_idbDead=true;_idbDbP=null;res(null);}
+  });
+  return _idbDbP;
+}
+function _idbGet(k){
+  return _idbOpen().then(db=>!db?null:new Promise(res=>{
+    try{const tx=db.transaction('kv','readonly');const q=tx.objectStore('kv').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null);}
+    catch(e){res(null);}
+  }));
+}
+function _idbPut(k,v){
+  return _idbOpen().then(db=>!db?false:new Promise(res=>{
+    try{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res(true);tx.onerror=()=>{_idbDead=true;res(false);};tx.onabort=()=>{res(false);};}
+    catch(e){_idbDead=true;res(false);}
+  }));
+}
+function _purgeHeavyLS(){
+  try{
+    const rm=[];
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(k==='rg_projects'||k==='rg_calendar'||/^rg_.+_(nodes|elements|tags|statuses|todos|journal|ideas)$/.test(k))rm.push(k);
+    }
+    rm.forEach(k=>localStorage.removeItem(k));
+  }catch(e){}
+}
+function _writeHeavyLS(){
+  let ok=true;
+  S.projects.forEach(p=>{const pre='rg_'+p.id+'_',d=S.data[p.id]||{};KEYS.forEach(k=>{const v=k==='statuses'?(d.statuses||DEF_ST):k==='tags'?(d.tags||{}):(d[k]||[]);if(!lsSet(pre+k,v))ok=false;});});
+  if(!lsSet('rg_projects',S.projects))ok=false;
+  lsSet('rg_calendar',S.calendar||'null');
+  return ok;
+}
+function _saveIDB(){
+  if(!_hasIDB())return Promise.resolve(false);
+  const snap={projects:clone(S.projects),data:clone(S.data),calendar:S.calendar?clone(S.calendar):null};
+  _idbBusy++;
+  const p=_idbChain.then(()=>_idbPut('doc',snap)).then(ok=>{
+    if(ok){_purgeHeavyLS();try{localStorage.setItem('rg3_db_at',String(Date.now()));}catch(e){}}
+    else{_writeHeavyLS();}
+    return ok;
+  },()=>{_writeHeavyLS();return false;}).finally(()=>{_idbBusy=Math.max(0,_idbBusy-1);});
+  _idbChain=p.then(()=>{},()=>{});
+  return p;
+}
+function flushLocal(){return _idbChain;}
+function _applySnap(snap){
+  if(!snap||!Array.isArray(snap.projects))return false;
+  S.projects=snap.projects;
+  S.data={};
+  snap.projects.forEach(p=>{const d=(snap.data&&snap.data[p.id])||{};S.data[p.id]={nodes:d.nodes||[],elements:d.elements||[],tags:d.tags||{},statuses:d.statuses||clone(DEF_ST),todos:d.todos||[],journal:d.journal||[],ideas:d.ideas||[]};});
+  S.calendar=(snap.calendar&&typeof snap.calendar==='object')?snap.calendar:null;
+  return true;
+}
+function _idbInit(){
+  if(!_hasIDB())return Promise.resolve();
+  // Einmalige Migration: liegen noch Alt-Daten in localStorage, in IndexedDB uebernehmen und localStorage freiraeumen
+  if(S.projects.length)return _saveIDB();
+  const v0=_dataVer;
+  return _idbGet('doc').then(snap=>{
+    if(_dataVer!==v0||!snap)return;
+    if(_applySnap(snap)){validateSel();render();}
+  });
+}
 function _arch(p){const o={};if(p&&p.archived){o.archived=true;o.archivedAt=p.archivedAt||null;}if(p&&p.frozen){o.frozen=true;o.frozenAt=p.frozenAt||null;}if(p&&Array.isArray(p.lists))o.lists=p.lists.slice();if(p&&Array.isArray(p.categories)&&p.categories.length)o.categories=p.categories.slice();if(p&&typeof p.short==='string'&&p.short.trim())o.short=p.short;return o;} // nur wenn gesetzt; `categories` nur noch Altform fuer projLists(); `short` = Kurzname der Handy-Reiter
 function projById(id){return S.projects.find(p=>p.id===id);}
 function liveProjects(){return S.projects.filter(p=>!p.archived);}
@@ -842,14 +928,23 @@ function loadLocal(){
 }
 // Kompletten Stand (Payload-Form) in den lokalen Speicher und in S uebernehmen
 function writeLocal(doc){
+  _dataVer++;
   const list=doc.projects.map(p=>({id:p.id,name:p.name,color:p.color,created:p.created||nowIso(),..._arch(p)}));
-  let ok=true;
-  doc.projects.forEach(p=>{const pre='rg_'+p.id+'_';KEYS.forEach(k=>{const v=k==='statuses'?(p.statuses||DEF_ST):k==='tags'?(p.tags||{}):(p[k]||[]);if(!lsSet(pre+k,v))ok=false;});});
-  if(!lsSet('rg_projects',list))ok=false;
-  S.calendar=(doc.calendar&&typeof doc.calendar==='object')?doc.calendar:null;lsSet('rg_calendar',S.calendar||'null');
+  S.calendar=(doc.calendar&&typeof doc.calendar==='object')?doc.calendar:null;
   S.projects=list;S.data={};
   doc.projects.forEach(p=>{S.data[p.id]={nodes:p.nodes||[],elements:p.elements||[],tags:p.tags||{},statuses:p.statuses||clone(DEF_ST),todos:p.todos||[],journal:p.journal||[],ideas:p.ideas||[]};});
-  return ok;
+  if(_hasIDB()){_saveIDB();return true;}
+  return _writeHeavyLS();
+}
+function _persistLocal(pid,ops){
+  _dataVer++;
+  if(_hasIDB()){_saveIDB();return;}
+  if(pid==='__cal'){lsSet('rg_calendar',S.calendar||'null');return;}
+  if(pid==='__meta'){lsSet('rg_projects',S.projects);return;}
+  const d=S.data[pid];if(!d)return;
+  lsSet('rg_'+pid+'_todos',d.todos);lsSet('rg_'+pid+'_ideas',d.ideas);
+  if(ops&&ops.some(o=>o.t.startsWith('jsec')))lsSet('rg_'+pid+'_journal',d.journal);
+  if(ops&&ops.some(o=>o.t.startsWith('el.')||o.t==='node.add')){lsSet('rg_'+pid+'_elements',d.elements);lsSet('rg_'+pid+'_nodes',d.nodes);}
 }
 function localDoc(){return {projects:S.projects.map(p=>({id:p.id,name:p.name,color:p.color,..._arch(p),...S.data[p.id]})),...(S.calendar&&typeof S.calendar==='object'?{calendar:clone(S.calendar)}:{})};} // mit dem Kalenderblock, sonst gingen hier angelegte Eintraege beim ersten Anlegen der Datei verloren
 
@@ -889,8 +984,9 @@ function applyOp(doc,op){
     case 'el.add':{if(!Array.isArray(p.elements))p.elements=[];if(!p.elements.some(x=>x.id===op.obj.id))p.elements.push(clone(op.obj));break;}
     case 'el.set':{const e=(p.elements||[]).find(x=>x.id===op.id);if(e)Object.entries(op.f).forEach(([k,v])=>{if(v==='\u0000del')delete e[k];else e[k]=v;});break;}
     case 'node.add':{if(!Array.isArray(p.nodes))p.nodes=[];if(!p.nodes.some(x=>x.id===op.obj.id))p.nodes.push(clone(op.obj));break;}
-    // Journal: Abschnitt an einen Tag haengen (Tag ueber das Datum, nicht die id — ein anderer Client kann den Tag inzwischen selbst angelegt haben)
+    // Journal: Abschnitt an einen Tag haengen, bearbeiten oder rueckgaengig entfernen (ueber Datum + Abschnitt-id)
     case 'jsec.add':{if(!Array.isArray(p.journal))p.journal=[];let e=p.journal.find(x=>x.date===op.date);if(!e){e={id:op.eid,date:op.date,sections:[],createdAt:op.at,modifiedAt:op.at};p.journal.push(e);}if(!Array.isArray(e.sections))e.sections=[];if(!e.sections.some(s=>s.id===op.obj.id)){e.sections.push(clone(op.obj));e.modifiedAt=op.at;}break;}
+    case 'jsec.set':{const e=(p.journal||[]).find(x=>x.date===op.date);const s=e&&(e.sections||[]).find(x=>x.id===op.sid);if(s){Object.entries(op.f).forEach(([k,v])=>{if(v==='\u0000del')delete s[k];else s[k]=v;});if(op.at)e.modifiedAt=op.at;}break;}
     case 'jsec.del':{const e=(p.journal||[]).find(x=>x.date===op.date);if(e){e.sections=(e.sections||[]).filter(s=>s.id!==op.sid);if(!e.sections.length)p.journal=p.journal.filter(x=>x!==e);}break;} // nur als Rueckgaengig eines eigenen Abschnitts
   }
 }
@@ -912,10 +1008,12 @@ function diffProject(pid,before,after){
   for(const id of bT.keys())if(!aT.has(id))ops.push({t:'todo.del',pid,id});
   const bI=new Map((before.ideas||[]).map(i=>[i.id,i]));
   (after.ideas||[]).forEach(a=>{const b=bI.get(a.id);if(!b){ops.push({t:'idea.add',pid,obj:a});return;}const f={};new Set([...Object.keys(a),...Object.keys(b)]).forEach(k=>{if(_J(a[k])!==_J(b[k]))f[k]=(k in a)?a[k]:'\u0000del';});if(Object.keys(f).length)ops.push({t:'idea.set',pid,id:a.id,f});});
-  // Journal: nur hinzugekommene/weggefallene Abschnitte (die App bearbeitet keine bestehenden)
+  // Journal: neue, geaenderte oder (per Rueckgaengig) entfernte Abschnitte pro Tag
   const bJ=new Map((before.journal||[]).map(e=>[e.date,e])),aJ=new Map((after.journal||[]).map(e=>[e.date,e]));
-  for(const [date,a] of aJ){const b=bJ.get(date);const bs=new Set(((b&&b.sections)||[]).map(s=>s.id)),as=new Set((a.sections||[]).map(s=>s.id));
-    (a.sections||[]).forEach(s=>{if(!bs.has(s.id))ops.push({t:'jsec.add',pid,date,eid:a.id,at:a.modifiedAt||nowIso(),obj:s});});
+  for(const [date,a] of aJ){const b=bJ.get(date);const bMap=new Map(((b&&b.sections)||[]).map(s=>[s.id,s]));const as=new Set((a.sections||[]).map(s=>s.id));
+    (a.sections||[]).forEach(s=>{const o=bMap.get(s.id);if(!o){ops.push({t:'jsec.add',pid,date,eid:a.id,at:a.modifiedAt||nowIso(),obj:s});return;}
+      const sf={};new Set([...Object.keys(s),...Object.keys(o)]).forEach(k=>{if(_J(s[k])!==_J(o[k]))sf[k]=(k in s)?s[k]:'\u0000del';});
+      if(Object.keys(sf).length)ops.push({t:'jsec.set',pid,date,sid:s.id,at:a.modifiedAt||nowIso(),f:sf});});
     ((b&&b.sections)||[]).forEach(s=>{if(!as.has(s.id))ops.push({t:'jsec.del',pid,date,sid:s.id});});}
   for(const [date,b] of bJ)if(!aJ.has(date))(b.sections||[]).forEach(s=>ops.push({t:'jsec.del',pid,date,sid:s.id}));
   // Board: neue Gruppen zuerst (ein neues Element kann in einer neuen Gruppe liegen), dann neue/geaenderte Elemente.
@@ -937,9 +1035,8 @@ function _record(e){
 // Jede Aenderung der Nutzerin/des Nutzers laeuft hier durch: lokal anwenden, als Ops merken, Upload planen
 function change(pid,fn){
   const d=S.data[pid];if(!d)return 0;
-  // Journal nur flach kopieren (Abschnittslisten): die App haengt nur an, aendert keinen bestehenden Abschnitt
-  // Elemente/Gruppen nur flach kopieren: die App legt sie an und ersetzt Felder, aendert aber nie Log oder Abschnitte in place
-  const before={todos:clone(d.todos),ideas:clone(d.ideas),journal:(d.journal||[]).map(e=>({...e,sections:(e.sections||[]).slice()})),elements:(d.elements||[]).map(e=>({...e})),nodes:(d.nodes||[]).slice()};
+  // Journal-Abschnitte flach klonen (fuer abschnittsweise Bearbeitung); Elemente flach klonen (Log/custom bleiben unberuehrt)
+  const before={todos:clone(d.todos),ideas:clone(d.ideas),journal:(d.journal||[]).map(e=>({...e,sections:(e.sections||[]).map(s=>({...s}))})),elements:(d.elements||[]).map(e=>({...e})),nodes:(d.nodes||[]).slice()};
   fn(d);
   const ops=diffProject(pid,before,d);
   if(!ops.length){render();return 0;}
@@ -948,9 +1045,7 @@ function change(pid,fn){
   ops.forEach(o=>{if(o.t==='idea.add'||o.t==='el.add')inv.push({t:o.t==='idea.add'?'idea.set':'el.set',pid,id:o.obj.id,f:{archived:true,archivedAt:nowIso()}});});
   _record({pid,ops:inv});
   PENDING.push(...ops);savePending();
-  lsSet('rg_'+pid+'_todos',d.todos);lsSet('rg_'+pid+'_ideas',d.ideas);
-  if(ops.some(o=>o.t.startsWith('jsec')))lsSet('rg_'+pid+'_journal',d.journal);
-  if(ops.some(o=>o.t.startsWith('el.')||o.t==='node.add')){lsSet('rg_'+pid+'_elements',d.elements);lsSet('rg_'+pid+'_nodes',d.nodes);}
+  _persistLocal(pid,ops);
   render();schedulePush();
   return ops.length;
 }
@@ -971,7 +1066,7 @@ function changeCal(fn){
   // Eintraege werden nie geloescht: einen neu angelegten nimmt Strg+Z per Archivieren zurueck
   ops.forEach(o=>{if(o.t==='cal.add')inv.push({t:'cal.set',id:o.obj.id,f:{archived:true,archivedAt:nowIso()}});});
   _record({cal:true,ops:inv});
-  PENDING.push(...ops);savePending();lsSet('rg_calendar',S.calendar);
+  PENDING.push(...ops);savePending();_persistLocal('__cal');
   render();schedulePush();
   return ops.length;
 }
@@ -980,18 +1075,19 @@ function changeProject(pid,f){
   const old={};Object.keys(f).forEach(k=>{old[k]=k in p?clone(p[k]):null;});
   _record({pid,proj:old});
   Object.entries(f).forEach(([k,v])=>{if(v===null)delete p[k];else p[k]=v;});
-  PENDING.push({t:'proj.set',pid,f});savePending();lsSet('rg_projects',S.projects);render();schedulePush();
+  PENDING.push({t:'proj.set',pid,f});savePending();_persistLocal('__meta');render();schedulePush();
 }
 function addProject(meta){
   S.projects.push(meta);S.data[meta.id]={nodes:[],elements:[],tags:{},statuses:clone(DEF_ST),todos:[],journal:[],ideas:[]};
   _record({pid:meta.id,proj:{archived:true,archivedAt:nowIso()}}); // Projekte werden nie geloescht, nur archiviert
-  PENDING.push({t:'proj.add',meta});savePending();lsSet('rg_projects',S.projects);render();schedulePush();
+  PENDING.push({t:'proj.add',meta});savePending();_persistLocal('__meta');render();schedulePush();
 }
 function _undoLabel(e){
   if(e.cal){const o=e.ops[0];return o?(o.obj||findCalEv('own',o.id)||{}).title||'':'';}
   if(e.proj)return projById(e.pid)?.name||'';
-  const o=e.ops.find(x=>x.t.startsWith('sub'))||e.ops.find(x=>x.t.startsWith('el.'))||e.ops[0];if(!o)return '';
+  const o=e.ops.find(x=>x.t.startsWith('sub'))||e.ops.find(x=>x.t.startsWith('el.'))||e.ops.find(x=>x.t.startsWith('jsec.'))||e.ops[0];if(!o)return '';
   if(o.t.startsWith('el.'))return (o.obj||findEl(e.pid,o.id)||{}).label||'';
+  if(o.t.startsWith('jsec.'))return (o.obj||((S.data[e.pid]?.journal||[]).find(j=>j.date===o.date)?.sections||[]).find(s=>s.id===o.sid)||{}).title||o.date||'';
   if(o.t.startsWith('sub'))return (o.obj||findS(e.pid,o.tid,o.sid)||{}).text||'';
   if(o.t.startsWith('todo'))return (o.obj||findT(e.pid,o.id)||{}).text||'';
   return (o.obj||S.data[e.pid]?.ideas.find(x=>x.id===o.id)||{}).title||'';
@@ -1021,6 +1117,8 @@ function undoRedo(mode){
 // ════════════════════════════════════════════════════════════════════════════
 let ghToken=localStorage.getItem('rg_gh_token'),ghGistId=localStorage.getItem('rg_gh_gist'),ghUser=localStorage.getItem('rg_gh_user');
 let REV=localStorage.getItem('rg3_rev')||null;
+let REPAIR=localStorage.getItem('rg3_repair')||null; // gemerkte Fremd-Revision, falls die Konfliktreparatur durch einen Netzfehler unterbrochen wird
+function setRepair(v){REPAIR=v||null;if(REPAIR)localStorage.setItem('rg3_repair',REPAIR);else localStorage.removeItem('rg3_repair');}
 let BASE=null; // zuletzt uebernommener GitHub-Stand (ohne eigene Ops) — spart den Download, wenn sich nichts geaendert hat
 const SY={state:'idle',msg:'',at:localStorage.getItem('rg_lastSync')||''};
 let _inflight=false,_pushT=null,_commitsEtag=null,_pausedUntil=0;
@@ -1110,15 +1208,21 @@ function schedulePush(delay){
   render();
 }
 async function push(){
-  if(!ghToken||_inflight||!PENDING.length)return;
+  if(!ghToken||_inflight||(!PENDING.length&&!REPAIR))return;
   _inflight=true;SY.state='flight';render();
   const sent=PENDING.length,ops=PENDING.slice(0,sent);
   try{
     // Neu anlegen nur, wenn die Liste wirklich gelesen wurde und kein Gist enthaelt — ein Lesefehler wirft und wird spaeter wiederholt
     if(!ghGistId&&!(await discoverGist())){await createGist();return;}
-    // Hat sich auf GitHub seit dem letzten Abgleich nichts getan (304 oder gleiche Revision), auf BASE aufsetzen
+    // Falls eine fruehere Konfliktreparatur unterbrochen wurde: die verdeckte Fremd-Revision laden statt des eigenen ueberschreibenden Kopfstands
     let base=null,baseV=null;
-    if(BASE&&REV){
+    if(REPAIR){
+      const rf=await fetchDoc(REPAIR);
+      base=rf.doc;
+      const curList=await _commits(1);
+      baseV=curList[0]||REV;
+    }else if(BASE&&REV){
+      // Hat sich auf GitHub seit dem letzten Abgleich nichts getan (304 oder gleiche Revision), auf BASE aufsetzen
       const h=_auth();if(_commitsEtag)h['If-None-Match']=_commitsEtag;
       const cr=await gh('https://api.github.com/gists/'+ghGistId+'/commits?per_page=1',{headers:h});
       if(cr.status===304){base=BASE;baseV=REV;}
@@ -1126,24 +1230,28 @@ async function push(){
     }
     if(!base){const f=await fetchDoc();base=f.doc;baseV=f.version;}
     if(!base)throw new Error('the GitHub file is missing — nothing was changed');
-    let expectPrev=baseV,out=null,myV=null;
+    let expectPrev=baseV,out=null,myV=null,clean=false;
     for(let attempt=0;attempt<4;attempt++){
       out=clone(base);ops.forEach(o=>applyOp(out,o));out.saved=nowIso();
       const r=await gh('https://api.github.com/gists/'+ghGistId,{method:'PATCH',headers:{..._auth(),'Content-Type':'application/json'},body:JSON.stringify({files:{[GIST_FILE]:{content:JSON.stringify(out,null,2)}}})});
       if(!r.ok)throw new Error(r.status===401?'GitHub token expired or invalid — reconnect':'upload failed (HTTP '+r.status+')');
       const rd=await r.json();
       myV=rd.history&&rd.history[0]&&rd.history[0].version;
-      if(!myV||!expectPrev)break;
+      if(!myV||!expectPrev){clean=true;break;}
       // Pruefen, ob direkt vor unserer Revision die erwartete liegt (die Liste braucht ~1 s, bis sie aktuell ist)
       let list=[],idx=-1;
       for(let k=0;k<4&&idx<0;k++){list=await _commits(5);idx=list.indexOf(myV);if(idx<0)await new Promise(res=>setTimeout(res,700));}
-      if(idx<0)break;
+      if(idx<0){clean=true;break;}
       const prev=list[idx+1];
-      if(!prev||prev===expectPrev)break;
-      // Fremde Revision ist dazwischen gelandet und wurde ueberschrieben: zurueckholen und eigene Ops darauf setzen
+      if(!prev||prev===expectPrev){clean=true;break;}
+      // Fremde Revision ist dazwischen gelandet und wurde ueberschrieben: sofort merken (ueberlebt Netzfehler/Reload), zurueckholen und eigene Ops darauf setzen
+      setRepair(prev);REV=myV;localStorage.setItem('rg3_rev',myV);
+      if(attempt===3)throw new Error('another change landed during repair — retrying');
       const f=await fetchDoc(prev);
       base=f.doc;expectPrev=myV;
     }
+    if(!clean)throw new Error('could not confirm clean merge — retrying');
+    setRepair(null);
     PENDING.splice(0,sent);savePending();
     SY.state='idle';SY.msg='';
     adopt(out,myV);
@@ -1151,7 +1259,7 @@ async function push(){
     if(!(e instanceof Halt)){_syncErr('Upload paused: '+e.message+'. Your changes are kept and retried.');_pausedUntil=Math.max(_pausedUntil,Date.now()+30000);}
   }finally{
     _inflight=false;
-    if(PENDING.length)schedulePush(Math.max(T.push,_pausedUntil-Date.now()));
+    if(PENDING.length||REPAIR)schedulePush(Math.max(T.push,_pausedUntil-Date.now()));
     render();
   }
 }
@@ -1159,7 +1267,7 @@ async function poll(force){
   if(!ghToken||!ghGistId||_inflight||Date.now()<_pausedUntil)return;
   if(document.hidden&&!force)return;
   if(_authDead&&!force)return; // ungueltiger Token: nicht alle 10 s weiterfragen, "Check now" versucht es erneut
-  if(PENDING.length){schedulePush();return;} // Upload holt ohnehin den frischen Stand
+  if(PENDING.length||REPAIR){schedulePush();return;} // Upload holt ohnehin den frischen Stand
   try{
     const h=_auth();if(_commitsEtag)h['If-None-Match']=_commitsEtag;
     const r=await gh('https://api.github.com/gists/'+ghGistId+'/commits?per_page=1',{headers:h});
@@ -1190,26 +1298,35 @@ async function discoverGist(){
   throw new Error('could not find the ResearchGraph gist among your first 1000 gists');
 }
 async function createGist(){
-  const doc=localDoc();doc.saved=nowIso();
+  const sent=PENDING.length,doc=localDoc();doc.saved=nowIso();
   const r=await gh('https://api.github.com/gists',{method:'POST',headers:{..._auth(),'Content-Type':'application/json'},body:JSON.stringify({description:'ResearchGraph sync',public:false,files:{[GIST_FILE]:{content:JSON.stringify(doc,null,2)}}})});
   if(!r.ok){_syncErr('Could not create the GitHub file (HTTP '+r.status+')');_pausedUntil=Math.max(_pausedUntil,Date.now()+30000);return;}
   const d=await r.json();ghGistId=d.id;localStorage.setItem('rg_gh_gist',ghGistId);
-  PENDING.length=0;savePending();adopt(doc,d.history&&d.history[0]&&d.history[0].version);
+  PENDING.splice(0,sent);savePending();adopt(doc,d.history&&d.history[0]&&d.history[0].version);
 }
 async function connect(token){
   const r=await fetch('https://api.github.com/user',{headers:{Authorization:'Bearer '+token}});
   if(!r.ok)throw new Error(r.status===401?'GitHub did not accept this token. Check that you copied all of it.':'GitHub answered '+r.status+'.');
   const u=await r.json();
-  // Erst das Gist suchen, dann den Token uebernehmen: schlaegt die Suche fehl, bleibt der Dialog mit der Meldung stehen und es wird nichts angelegt
-  const prev=ghToken;ghToken=token;
-  try{if(!ghGistId)await discoverGist();}catch(e){ghToken=prev;if(e instanceof Halt)throw new Error('GitHub asked to slow down — try again in a minute.');throw new Error(e.message.charAt(0).toUpperCase()+e.message.slice(1)+'. Nothing was changed — try again.');}
+  // Erst Gist finden UND laden, dann Token dauerhaft uebernehmen: ein Ladefehler hinterlaesst keinen halb-verbundenen Zustand
+  const prevTok=ghToken,prevGist=ghGistId;ghToken=token;
+  try{
+    if(!ghGistId)await discoverGist();
+    if(ghGistId)await pull();
+    else await createGist();
+  }catch(e){
+    ghToken=prevTok;ghGistId=prevGist;
+    if(!prevGist)localStorage.removeItem('rg_gh_gist');
+    if(e instanceof Halt)throw new Error('GitHub asked to slow down — try again in a minute.');
+    throw new Error(e.message.charAt(0).toUpperCase()+e.message.slice(1)+'. Nothing was changed — try again.');
+  }
   ghUser=u.login;localStorage.setItem('rg_gh_token',token);localStorage.setItem('rg_gh_user',ghUser);
-  _authDead=false;
-  if(ghGistId){await pull();if(PENDING.length)schedulePush(0);}
-  else await createGist();
+  _authDead=false;_pollOk();
+  if(PENDING.length)schedulePush(0);
 }
 function disconnect(){
-  ghToken=null;ghUser=null;ghGistId=null;
+  clearTimeout(_pushT);_pushT=null;
+  ghToken=null;ghUser=null;ghGistId=null;BASE=null;_commitsEtag=null;_authDead=false;_pausedUntil=0;setRepair(null);
   ['rg_gh_token','rg_gh_user','rg_gh_gist','rg3_rev'].forEach(k=>localStorage.removeItem(k));
   REV=null;SY.state='idle';SY.msg='';render();
 }
@@ -1242,7 +1359,7 @@ function projLists(p,d){
 // Angezeigte Listen: die gespeicherten plus jede, in der noch ein offenes Todo liegt — nie etwas verstecken
 function projCats(p){const d=S.data[p.id]||{todos:[]},out=projLists(p,d);d.todos.forEach(t=>{if(!isArch(t)&&!closedT(t)&&!out.some(x=>sameCat(x,tCat(t))))out.push(tCat(t));});return out;}
 function catLabel(c){return c==='labor'?'Lab':String(c).charAt(0).toUpperCase()+String(c).slice(1);}
-function sSt(s){const v=s.status||'open';return STEP_KNOWN.has(v)?v:'open';}
+function sSt(s){const v=rawSt(s);return STEP_KNOWN.has(v)?v:'open';}
 const isEnd=st=>st==='done'||st==='failed'; // abgeschlossen
 function closedT(t){return isEnd(tSt(t));}
 function closedS(s){return isEnd(sSt(s));}
@@ -1270,8 +1387,10 @@ function dueChip(pid,t,s2){
 // Dringendster offener Schritt mit Datum — fuer die Zaehlerzeile einer eingeklappten Task, damit Einklappen kein Datum versteckt
 function urgentStep(t){let best=null,bd=Infinity;(t.subtasks||[]).forEach(x=>{if(isArch(x)||closedS(x))return;const i=dueInfo(x);if(i&&i.d<bd){bd=i.d;best=x;}});return best;}
 function failNote(x){return x.failedReason?`<div class="sl fail">failed: ${hl(x.failedReason)}</div>`:'';} // der Grund steht immer bei der Zeile
-function focusOf(d){return d.todos.find(t=>(t.focus||t.northStar)&&!isArch(t))||null;}
-function focusStepOf(d,t){const f=focusOf(d);return f&&f.id===t.id?(t.subtasks||[]).find(s=>s.focus)||null:null;}
+function blockNote(x,st){return st==='blocked'?`<div class="sl block">${IC_BLOCK}<span>${hl(x.blockedBy||'blocked')}</span></div>`:'';}
+function _nodeTree(N){N=N||[];const tree=[],seen=new Set(),walk=(par,k)=>N.filter(n=>(n.parentId||null)===par&&!seen.has(n.id)).sort((a,b)=>(a.order??0)-(b.order??0)).forEach(n=>{seen.add(n.id);tree.push([n,k]);walk(n.id,k+1);});walk(null,0);N.forEach(n=>{if(!seen.has(n.id))tree.push([n,0]);});return tree;}
+function focusOf(d){return d.todos.find(t=>(t.focus||t.northStar)&&!isArch(t)&&!closedT(t))||null;}
+function focusStepOf(d,t){const f=focusOf(d);return f&&f.id===t.id?(t.subtasks||[]).find(s=>s.focus&&!isArch(s))||null:null;}
 function findT(pid,id){const d=S.data[pid];return d&&d.todos.find(t=>t.id===id)||null;}
 function findS(pid,tid,sid){const t=findT(pid,tid);return t&&(t.subtasks||[]).find(s=>s.id===sid)||null;}
 function findEl(pid,id){const d=S.data[pid];return d&&d.elements.find(e=>e.id===id)||null;}
@@ -1284,7 +1403,8 @@ function stInfo(pid,k){
 function byPrio(a,b){return (PRANK[tPr(a)]??2)-(PRANK[tPr(b)]??2)||(a.order||0)-(b.order||0);}
 function qq(){return (ui.q||'').trim().toLowerCase();}
 function hit(...p){const s=qq();return !s||p.some(x=>String(x||'').toLowerCase().includes(s));}
-function todoHit(t){return hit(t.text,t.notes,t.blockedBy,t.failedReason,...(t.subtasks||[]).map(s=>s.text+' '+(s.notes||'')+' '+(s.failedReason||'')));}
+function _elLbl(d,id){if(!d||!id)return '';const e=(d.elements||[]).find(x=>x.id===id);return e?e.label||'':'';}
+function todoHit(t,d){return hit(t.text,t.notes,t.blockedBy,t.failedReason,_elLbl(d,t.elementId),...(t.subtasks||[]).map(s=>s.text+' '+(s.notes||'')+' '+(s.blockedBy||'')+' '+(s.failedReason||'')+' '+_elLbl(d,s.elementId)));}
 // Suche ueber alles: Elemente auch ueber Log und eigene Abschnitte, Journal ueber jeden Abschnitt
 function elRest(d,e){return [e.desc,(d.nodes.find(n=>n.id===e.nodeId)||{}).label,...(e.custom||[]).flatMap(c=>c?[c.title,c.content]:[]),...(e.log||[]).slice().reverse().map(l=>l&&l.msg)];}
 function elHead(d,e){return [e.label,...(e.tags||[]).map(t=>d.tags[t]?.label),stInfo0(d,e.status).label];}
@@ -1297,7 +1417,7 @@ function hitSnip(shown,rest){const q=qq();if(!q||shown.some(x=>String(x||'').toL
   for(const x of rest){const s=String(x||''),i=s.toLowerCase().indexOf(q);if(i>=0){const a=Math.max(0,i-30);return (a?'…':'')+snip(s.slice(a,i+q.length+60))+'…';}}return '';}
 // Trefferzahlen je Seite fuer die Kopfzeile — zaehlt genau das, was die jeweilige Seite unter der Suche zeigt
 // ── Kalender: eine Ansicht, auf dem ALLES steht, was ein Datum hat. Reine Ansicht auf vorhandene Daten, kein neuer Datentyp.
-// Arten: due (Task/Schritt mit Faelligkeit, offen) · done / failed (Task am Abschlusstag, Schritt am Tag des Fehlschlags — erledigte Schritte tragen kein Datum)
+// Arten: due (Task/Schritt mit Faelligkeit, offen) · done / failed (Task und Schritt am Abschlusstag)
 //        journal (Tag mit Eintrag) · act (Element mit Log-Eintraegen an dem Tag) · idea (neu angelegte Idee).
 // Bewusst NICHT: angelegt/geaendert (jede Task, jeden Tag — Rauschen) und Archiviertes (ueberall ausgeblendet).
 function projAbbr(p){const w=String(p.name||'').trim().split(/\s+/).filter(Boolean);return (w.length>1?w.map(x=>x[0]).join(''):String(p.name||'?').slice(0,2)).toUpperCase().slice(0,3);}
@@ -1313,11 +1433,14 @@ function calSpan(top){return {from:dAdd(top,-7*CAL_PRE),to:dAdd(top,7*CAL_POST+6
 function calRange(){return ui.cal||(ui.cal=calSpan(calTop()));}
 function calRef(){return isPhone()?ui.calDay||todayStr():dAdd(calTop(),6);} // der Tag, dessen Monat im Kopf steht: Sonntag der obersten Woche, am Handy der oberste Tag
 function calTitle(){return fmtDate(calRef(),{month:isPhone()?'short':'long',year:'numeric'});}
-// Woche eines Tages nach oben holen. Liegt sie im geladenen Stueck oder nah dran, waechst das Stueck dorthin; liegt sie mehr als ein Jahr weg, entsteht ein neues Stueck um das Ziel.
+// Woche eines Tages nach oben holen. Wuerde das geladene Band ueber ~60 Wochen wachsen, entsteht ein neues Band um das Ziel.
 function calGoto(day){
   const m=monOf(day),r=calRange();
-  if(m<dAdd(r.from,-364)||m>dAdd(r.to,364))ui.cal=calSpan(m);
-  else ui.cal={from:m<dAdd(r.from,14)?dAdd(m,-7*CAL_PRE):r.from,to:dAdd(m,7*CAL_STEP+6)>r.to?dAdd(m,7*CAL_POST+6):r.to};
+  const f=m<dAdd(r.from,14)?dAdd(m,-7*CAL_PRE):r.from;
+  const to=dAdd(m,7*CAL_STEP+6)>r.to?dAdd(m,7*CAL_POST+6):r.to;
+  const span=Math.round((new Date(to+'T12:00:00')-new Date(f+'T12:00:00'))/86400000);
+  if(span>420)ui.cal=calSpan(m);
+  else ui.cal={from:f,to};
   ui.calAt=m;ui.calGo=isPhone()?day:m;if(isPhone())ui.calDay=day;render(); // Handy: der Tag selbst an die Oberkante, nicht sein Montag
 }
 // Scroll-Lage: alles in den eigenen Pixeln des Bandes (offsetTop/scrollTop), damit der Zoom der Seite nicht hineinrechnet.
@@ -1341,15 +1464,16 @@ function calScroll(g){
   else return;
   render();
 }
-function calEntries(from,to){
+function calEntries(from,to,allProjs){
   const out=[],add=(day,e)=>{if(day&&day>=from&&day<=to)out.push(Object.assign({day},e));};
-  calProjects().forEach(p=>{const d=S.data[p.id];if(!d)return;
+  (allProjs?visibleProjects():calProjects()).forEach(p=>{const d=S.data[p.id];if(!d)return;
     d.todos.forEach(t=>{if(isArch(t))return;
-      const tHit=hit(t.text,t.notes,t.blockedBy,t.failedReason);
+      const tHit=hit(t.text,t.notes,t.blockedBy,t.failedReason,_elLbl(d,t.elementId));
       if(closedT(t)){if(tHit)add(localDay(t.completedAt||t.failedAt),{k:tSt(t),p,t});}
       else if(tHit&&dueInfo(t))add(t.dueDate,{k:'due',p,t});
-      (t.subtasks||[]).forEach(x=>{if(isArch(x)||!hit(x.text,x.notes,x.failedReason,t.text))return;
-        if(sSt(x)==='failed')add(localDay(x.failedAt),{k:'failed',p,t,s:x});
+      (t.subtasks||[]).forEach(x=>{if(isArch(x)||!hit(x.text,x.notes,x.blockedBy,x.failedReason,t.text,_elLbl(d,x.elementId)))return;
+        if(sSt(x)==='done'&&x.completedAt)add(localDay(x.completedAt),{k:'done',p,t,s:x});
+        else if(sSt(x)==='failed')add(localDay(x.failedAt),{k:'failed',p,t,s:x});
         else if(!closedS(x)&&!closedT(t)&&dueInfo(x))add(x.dueDate,{k:'due',p,t,s:x});});});
     d.journal.forEach(e=>{if(jHit(e))add(e.date,{k:'journal',p,e});});
     d.elements.forEach(el=>{if(isArch(el))return;const per={};(el.log||[]).forEach(l=>{if(!l||!l.time)return;if(qq()&&!hit(el.label,l.msg))return;const day=localDay(l.time);if(day)per[day]=(per[day]||0)+1;});
@@ -1408,9 +1532,9 @@ function calSetWhen(id,f,v){
   if(start===ev.start&&end===ev.end){render();return;}
   changeCal(()=>{ev.start=start;ev.end=end;ev.modifiedAt=nowIso();});
 }
-function hitCounts(){const o={tasks:0,board:0,journal:0,calendar:0};o.calendar=calEntries('0000-01-01','9999-12-31').length;visibleProjects().forEach(p=>{const d=S.data[p.id];if(!d)return;
+function hitCounts(){const o={tasks:0,board:0,journal:0,calendar:0};o.calendar=calEntries('0000-01-01','9999-12-31',true).length;visibleProjects().forEach(p=>{const d=S.data[p.id];if(!d)return;
   const h=hitOf(d);o.tasks+=h.tasks;o.board+=h.board;o.journal+=h.journal;});return o;}
-function hitOf(d){return {tasks:d.todos.filter(todoHit).length+d.ideas.filter(i=>hit(i.title,i.desc)).length,board:d.elements.filter(e=>!isArch(e)&&elHit(d,e)).length,journal:d.journal.filter(jHit).length};}
+function hitOf(d){return {tasks:d.todos.filter(t=>todoHit(t,d)).length+d.ideas.filter(i=>hit(i.title,i.desc)).length,board:d.elements.filter(e=>!isArch(e)&&elHit(d,e)).length,journal:d.journal.filter(jHit).length};}
 // Handy: unter der Suche zeigt jede Seite ausser dem Kalender die Treffer ALLER Projekte untereinander (am Desktop leisten das die Spalten)
 function foundMode(){return isPhone()&&!!qq()&&ui.page!=='calendar';}
 // Letzte Aktivitaet (juengster Log-Eintrag) und offene verknuepfte Tasks/Schritte eines Elements — fuer die Board-Zeile
@@ -1439,7 +1563,8 @@ const ui={
   pickAt:null, // Lage des angeklickten Status-Kaestchens im Fenster {x,y,w,h} — daran haengt die Auswahl neben dem Kaestchen
   calDay:null, // Handy: oberster sichtbarer Tag der Kalender-Tagesliste
   jump:null, // Handy-Trefferliste: Projekt, dessen Block nach dem Zeichnen nach oben soll ('' = Anfang)
-  calAll:true // Handy: Kalender ueber alle Projekte (true) oder nur das gewaehlte
+  calAll:true, // Handy: Kalender ueber alle Projekte (true) oder nur das gewaehlte
+  drHit:0,drJump:false // Suchtreffer-Sprung in der geoeffneten Schublade
 };
 // Schmaler Bildschirm (Handy): ein Projekt pro Bildschirm, Abschnitte untereinander, Projekte als Reiter oben, Seiten unten.
 // Eine Quelle fuer Aufbau (isPhone) und Aussehen (html[data-phone]) — die Abfrage steht nur hier.
@@ -1470,10 +1595,21 @@ function renderNow(){
   morphKids(app,tpl.content);
   placePop(app);
   calPlace(app.querySelector('.cal-g'),g0,anc);
-  app.querySelectorAll('textarea[data-auto]').forEach(autosize);
+  app.querySelectorAll('textarea[data-auto]').forEach(t=>autosize(t));
+  syncDrawerFind(app);
   if(ph){syncBack();const on=app.querySelector('.top .tabs button.on'),k=on?on.dataset.pid||'all':'';if(on&&k!==_tabShown&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'nearest'});_tabShown=k;}
   if(ui.jump!=null){const sc=app.querySelector('.one.found .one-b>div'),b=ui.jump?app.querySelector('.pj[data-pj="'+CSS.escape(ui.jump)+'"]'):null;ui.jump=null;if(sc)sc.scrollTop=b?b.offsetTop:0;} // Trefferliste: Reiter springt zum Block seines Projekts
   if(ui.focusSel){const el=document.querySelector(ui.focusSel);ui.focusSel=null;if(el){el.focus();if(el.select&&el.dataset.sel)el.select();}}
+}
+function syncDrawerFind(app){
+  const dr=app.querySelector('.drawer'),bar=dr&&dr.querySelector('.dr-find');
+  if(!dr)return;
+  const marks=[...dr.querySelectorAll('.dr-b mark')];
+  if(!qq()||!marks.length){if(bar)bar.style.display='none';return;}
+  if(ui.drHit<0||ui.drHit>=marks.length)ui.drHit=((ui.drHit%marks.length)+marks.length)%marks.length;
+  marks.forEach((m,i)=>m.classList.toggle('cur',i===ui.drHit));
+  if(bar){bar.style.display='';const sp=bar.querySelector('span');if(sp)sp.textContent=(ui.drHit+1)+' / '+marks.length+' match'+(marks.length===1?'':'es')+' for “'+ui.q.trim()+'”';}
+  if(ui.drJump){ui.drJump=false;const cur=marks[ui.drHit];if(cur&&cur.scrollIntoView)cur.scrollIntoView({block:'center',inline:'nearest'});}
 }
 function morph(a,b){
   if(a.nodeType!==1){if(a.nodeValue!==b.nodeValue)a.nodeValue=b.nodeValue;return;}
@@ -1499,7 +1635,17 @@ function morphKids(a,b){
   }
   while(cur){const nx=cur.nextSibling;a.removeChild(cur);cur=nx;}
 }
-function autosize(t){const sc=t.closest('.dr-b');const top=sc?sc.scrollTop:0;t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px';if(sc&&sc.scrollTop!==top)sc.scrollTop=top;}
+let _autoSz=0;
+function autosize(t,force){
+  const sig=t.value+'|'+t.clientWidth;
+  if(!force&&t.dataset.asSig===sig&&t.style.height)return;
+  t.dataset.asSig=sig;
+  const sc=t.closest('.dr-b'),top=sc?sc.scrollTop:0;
+  _autoSz++;
+  t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px';
+  if(sc&&sc.scrollTop!==top)sc.scrollTop=top;
+  requestAnimationFrame(()=>{_autoSz=Math.max(0,_autoSz-1);});
+}
 
 // ── Kopfzeile ──
 function _hm(ms){return new Date(ms).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});}
@@ -1542,10 +1688,10 @@ function renderTop(){
   }
   return `<header class="top" data-k="top">
     <span class="brand">ResearchGraph</span>
-    <nav class="pages" aria-label="Pages">${pages.map(([k,l])=>`<button class="${ui.page===k?'on':''}" data-act="page" data-v="${k}"${ui.page===k?' aria-current="page"':''}${hc?` title="${plural(hc[k],'match')} on ${l}${k==='calendar'?' in the month shown':''}"`:''}>${l}${hc?`<span class="hc${hc[k]?'':' zero'}">${hc[k]}</span>`:''}</button>`).join('')}</nav>
+    <nav class="pages" aria-label="Pages">${pages.map(([k,l])=>`<button class="${ui.page===k?'on':''}" data-act="page" data-v="${k}"${ui.page===k?' aria-current="page"':''}${hc?` title="${plural(hc[k],'match')} on ${l}"`:''}>${l}${hc?`<span class="hc${hc[k]?'':' zero'}">${hc[k]}</span>`:''}</button>`).join('')}</nav>
     <span class="vr"></span>
     <div class="seg" role="group" aria-label="Layout"><button class="${ui.mode==='all'?'on':''}" data-act="mode" data-v="all" aria-pressed="${ui.mode==='all'}">All projects</button><button class="${ui.mode==='one'?'on':''}" data-act="mode" data-v="one" aria-pressed="${ui.mode==='one'}">One project</button></div>
-    ${ui.mode==='one'?`<nav class="tabs" aria-label="Projects">${vis.map(p=>`<button class="${p.id===onePid()?'on':''}" style="--c:${esc(p.color||'#505050')}" data-act="pickOne" data-pid="${esc(p.id)}"><span class="dot"></span>${esc(p.name)}</button>`).join('')}</nav>`
+    ${ui.mode==='one'?`<nav class="tabs" aria-label="Projects">${vis.map(p=>{const n=hc&&ui.page!=='calendar'?hitOf(S.data[p.id])[ui.page]:null;return `<button class="${p.id===onePid()?'on':''}" style="--c:${esc(p.color||'#505050')}" data-act="pickOne" data-pid="${esc(p.id)}"><span class="dot"></span>${esc(p.name)}${n!=null?`<span class="hc${n?'':' zero'}">${n}</span>`:''}</button>`;}).join('')}</nav>`
       :(ui.collapsed.size?`<button class="tbtn" data-act="expandAll">Expand all columns</button>`:'')}
     <span class="grow"></span>
     <span class="search"><input type="text" data-in="q" value="${esc(ui.q)}" placeholder="Search" aria-label="Search">${ui.q?'<button data-act="clearQ" aria-label="Clear search">✕</button>':''}</span>
@@ -1665,9 +1811,9 @@ function taskParts(p){
   const d=S.data[p.id],pid=p.id,f=focusOf(d);
   const open=d.todos.filter(t=>!closedT(t)&&!isArch(t));
   const cats=projCats(p);
-  const parts={focus:(f&&!closedT(f)&&todoHit(f))?renderTodo(p,f,true):'',cats:{}},cn={};
+  const parts={focus:(f&&!closedT(f)&&todoHit(f,d))?renderTodo(p,f,true):'',cats:{}},cn={};
   cats.forEach(c=>{
-    const list=open.filter(t=>sameCat(tCat(t),c)&&!(f&&t.id===f.id)&&todoHit(t)).sort(byPrio);
+    const list=open.filter(t=>sameCat(tCat(t),c)&&!(f&&t.id===f.id)&&todoHit(t,d)).sort(byPrio);
     const label=catLabel(c);
     const add=ui.adding===pid+'|'+c;cn[c]=list.length||add;
     parts.cats[c]=`<div class="sec-h" data-k="sh-${esc(c)}"><i class="sec-ic">${c==='labor'?IC_LAB:IC_GEN}</i><span>${esc(label)}</span><span class="c">${list.length}</span><button class="add" data-act="startAdd" data-v="${esc(pid+'|'+c)}" title="Add a ${esc(label.toLowerCase())} task" aria-label="Add a ${esc(label.toLowerCase())} task">${IC_PLUS}</button></div>`
@@ -1680,12 +1826,12 @@ function taskParts(p){
   const addI=ui.adding===pid+'|idea';
   parts.ideas=`<div class="sec-h" data-k="sh-ideas"><i class="sec-ic">${IC_IDEA}</i><span>Ideas</span><span class="c">${ideas.length}</span><button class="add" data-act="startAdd" data-v="${esc(pid+'|idea')}" title="Add an idea" aria-label="Add an idea">${IC_PLUS}</button></div>`
     +(addI?`<input class="add-in" data-k="ai-idea" data-add="idea" data-pid="${esc(pid)}" placeholder="New idea — Enter adds, Esc stops">`:'')
-    +ideas.map(i=>`<div class="idea${isOpen('idea',pid,i.id)?' sel':''}" data-k="i-${esc(i.id)}"><span class="ic">${IC_IDEA}</span><div class="tm"><button class="tt" data-act="open" data-type="idea" data-pid="${esc(pid)}" data-id="${esc(i.id)}">${hl(i.title||'Untitled idea')}</button>${i.archived?'<div class="sl">archived</div>':''}</div></div>`).join('');
+    +ideas.map(i=>{const sn=hitSnip([i.title],[i.desc]);return `<div class="idea${isOpen('idea',pid,i.id)?' sel':''}" data-k="i-${esc(i.id)}"><span class="ic">${IC_IDEA}</span><div class="tm"><button class="tt" data-act="open" data-type="idea" data-pid="${esc(pid)}" data-id="${esc(i.id)}">${hl(i.title||'Untitled idea')}</button>${i.archived?'<div class="sl">archived</div>':''}${sn?`<div class="sl sn">${hl(sn)}</div>`:''}</div></div>`;}).join('');
   // Closed: abgeschlossene Tasks auf Abruf, juengste zuerst. Zugeklappt eine Zeile mit der Zahl.
   // Unter der Suche immer offen und um archivierte Treffer ergaenzt, damit nichts unauffindbar bleibt.
   const closedAll=d.todos.filter(t=>closedT(t)&&!isArch(t));
   const when=t=>String((isArch(t)?t.archivedAt:(t.completedAt||t.failedAt))||t.modifiedAt||'');
-  const rows=[...closedAll.filter(todoHit),...(q?d.todos.filter(t=>isArch(t)&&todoHit(t)):[])].sort((a,b)=>when(b).localeCompare(when(a)));
+  const rows=[...closedAll.filter(t=>todoHit(t,d)),...(q?d.todos.filter(t=>isArch(t)&&todoHit(t,d)):[])].sort((a,b)=>when(b).localeCompare(when(a)));
   const openC=!!q||ui.closedOpen.has(pid);
   parts.closed=(closedAll.length||rows.length)?`<div class="sec-h cl-h" data-k="sh-closed" data-act="toggleClosed" data-pid="${esc(pid)}" title="${openC?'Hide':'Show'} the closed tasks"><i class="sec-ic">${CB_ICON.done}</i><span>Closed</span><span class="c">${q?rows.length:closedAll.length}</span><button class="add" data-act="toggleClosed" data-pid="${esc(pid)}" aria-expanded="${openC}" aria-label="${openC?'Hide':'Show'} closed tasks">${openC?'▾':'▸'}</button></div>`
     +(openC?rows.map(t=>closedRow(p,t,when(t))).join(''):''):'';
@@ -1693,13 +1839,20 @@ function taskParts(p){
     cats.forEach(c=>{if(!cn[c])parts.cats[c]='';});if(!ideas.length&&!addI)parts.ideas='';if(!rows.length)parts.closed='';}
   return parts;
 }
+function todoSnip(d,t,subsShown){
+  if(!qq())return '';
+  const shown=[t.text,t.blockedBy,t.failedReason,_elLbl(d,rowElement(t)),...(subsShown?(t.subtasks||[]).filter(s=>!isArch(s)).flatMap(s=>[s.text,s.blockedBy,s.failedReason,_elLbl(d,s.elementId)]):[])];
+  const rest=[t.notes,...(t.subtasks||[]).flatMap(s=>isArch(s)?[s.text,s.notes,s.blockedBy,s.failedReason]:(subsShown?[s.notes]:[s.text,s.notes,s.blockedBy,s.failedReason]))];
+  const sn=hitSnip(shown,rest);
+  return sn?`<div class="sl sn">${hl(sn)}</div>`:'';
+}
 // Zeile der Closed-Liste: Status-Kaestchen (holt die Task ueber die Auswahl zurueck), Titel (oeffnet alles Weitere), Datum
 function closedRow(p,t,when){
-  const pid=p.id,st=tSt(t),arch=isArch(t);
+  const pid=p.id,d=S.data[pid],st=tSt(t),arch=isArch(t);
   return `<div class="t cl${isOpen('todo',pid,t.id)?' sel':''}" style="--c:${esc(p.color||'#505050')}" data-k="c-${esc(t.id)}">
     ${arch?`<span class="cb s-${st}" aria-hidden="true">${CB_ICON[st]||''}</span>`:stBox('c',pid,t.id,null,st)}
-    <div class="tm"><button class="tt" data-act="open" data-type="todo" data-pid="${esc(pid)}" data-id="${esc(t.id)}">${hl(t.text||'Untitled task')}</button>${arch?'<div class="sl">archived</div>':''}${failNote(t)}</div>
-    <div class="rc"><span class="when" title="${arch?'Archived':st==='failed'?'Failed':'Done'} ${esc(fmtDT(when))}">${esc(fmtDate(when,{day:'numeric',month:'short'}))}</span></div>
+    <div class="tm"><button class="tt" data-act="open" data-type="todo" data-pid="${esc(pid)}" data-id="${esc(t.id)}">${hl(t.text||'Untitled task')}</button>${arch?'<div class="sl">archived</div>':''}${failNote(t)}${todoSnip(d,t,false)}</div>
+    <div class="rc"><span class="when" title="${arch?'Archived':st==='failed'?'Failed':'Done'} ${esc(fmtDT(when))}">${esc(fmtShort(when))}</span></div>
   </div>${arch?'':stPick('c',pid,t.id,null,st)}`;
 }
 // Status-Auswahl statt Klick-Zyklus: jede Richtung in zwei Klicks, auch zurueck.
@@ -1776,16 +1929,16 @@ function isOpen(type,pid,id,sid){const d=ui.drawer;return !!d&&d.type===type&&d.
 function prioHTML(pr,pid,id){const n=pr==='high'?3:pr==='medium'?2:1;return `<span class="prio pe" role="group" aria-label="Priority ${pr}">${PRIOS.map(([v,l],i)=>`<button class="${i<n?'on':''}" data-act="setPrio" data-pid="${esc(pid)}" data-id="${esc(id)}" data-v="${v}" title="Priority: ${pr} — click to set ${l.toLowerCase()}" aria-label="Set priority ${l.toLowerCase()}" aria-pressed="${v===pr}"><b></b></button>`).join('')}</span>`;}
 function elChip(pid,elId){
   const el=elId&&findEl(pid,elId);if(!el)return '';
-  return `<button class="chip" data-act="open" data-type="element" data-pid="${esc(pid)}" data-id="${esc(el.id)}" title="${esc(el.label)} — ${esc(stInfo(pid,el.status).label)}"><i style="--c:${esc(elColor(pid,el))}"></i><span>${esc(el.label)}</span></button>`;
+  return `<button class="chip" data-act="open" data-type="element" data-pid="${esc(pid)}" data-id="${esc(el.id)}" title="${esc(el.label)} — ${esc(stInfo(pid,el.status).label)}"><i style="--c:${esc(elColor(pid,el))}"></i><span>${hl(el.label)}</span></button>`;
 }
 function notesBtn(type,pid,id,sid,label){return `<button class="notes" data-act="open" data-type="${type}" data-pid="${esc(pid)}" data-id="${esc(id)}"${sid?` data-sid="${esc(sid)}"`:''} title="${label||'Show notes'}" aria-label="${label||'Show notes'}">${IC_NOTES}</button>`;}
 // Element, das die Zeile zeigt: das eigene, sonst das gemeinsame aller verknuepften Schritte (nur Anzeige, keine Datenaenderung)
 function rowElement(t){if(t.elementId)return t.elementId;const c={};(t.subtasks||[]).forEach(s=>{if(s.elementId&&!isArch(s))c[s.elementId]=(c[s.elementId]||0)+1;});let best=null,n=0;Object.entries(c).forEach(([k,v])=>{if(v>n){best=k;n=v;}});return best;} // haeufigstes Element der Schritte
 function renderTodo(p,t,isF){
-  const pid=p.id,st=tSt(t),pr=tPr(t);
+  const pid=p.id,d=S.data[pid],st=tSt(t),pr=tPr(t);
   const cls=['t',isF?'focus':'',st==='blocked'?'blocked':'',isOpen('todo',pid,t.id)?'sel':''].filter(Boolean).join(' ');
   const odd=oddSt(t,TODO_KNOWN);
-  const sl=st==='blocked'?`<div class="sl block">${IC_BLOCK}<span>${hl(t.blockedBy||'blocked')}</span></div>`:odd?`<div class="sl">status “${esc(odd)}” — unknown to this app, shown as open</div>`:'';
+  const sl=(st==='blocked'?`<div class="sl block">${IC_BLOCK}<span>${hl(t.blockedBy||'blocked')}</span></div>`:odd?`<div class="sl">status “${esc(odd)}” — unknown to this app, shown as open</div>`:'')+todoSnip(d,t,true);
   if(isPhone()){
     // Handy: jede Task ist eine Zeile — Kaestchen, Titel, rechts ein Knopf (Prioritaet + Pfeil), der sie aufklappt.
     // Die Prioritaet steht als Balken vor dem Titel, der Zaehler der Schritte (erledigt/alle) im Knopf rechts.
@@ -1822,12 +1975,14 @@ function renderSubs(p,t){
   let hidden=0;
   const row=s=>{
     const st=sSt(s);
-    const cls=['s',st==='done'?'done':st==='failed'?'failed':'',s===fs?'fstep':'',isOpen('step',pid,t.id,s.id)?'sel':''].filter(Boolean).join(' ');
+    const cls=['s',st==='done'?'done':st==='failed'?'failed':st==='blocked'?'blocked':'',s===fs?'fstep':'',isOpen('step',pid,t.id,s.id)?'sel':''].filter(Boolean).join(' ');
     const chip=s.elementId&&s.elementId!==rowElement(t)?elChip(pid,s.elementId):''; // gleicher Chip wie die Task-Zeile = Wiederholung, weglassen
     const odd=oddSt(s,STEP_KNOWN);
+    const doneAt=st==='done'?s.completedAt:st==='failed'?s.failedAt:null;
+    const when=doneAt?`<span class="when" title="${st==='failed'?'Failed':'Done'} ${esc(fmtDT(doneAt))}">${esc(fmtShort(doneAt))}</span>`:'';
     return `<div class="${cls}" data-k="s-${esc(s.id)}">${stBox('c',pid,t.id,s.id,st)}
-      <div class="tm"><button class="tt" data-act="open" data-type="step" data-pid="${esc(pid)}" data-id="${esc(t.id)}" data-sid="${esc(s.id)}">${s===fs?IC_STAR:''}${hl(s.text||'Untitled step')}</button>${odd?`<div class="sl">status “${esc(odd)}” — unknown to this app, shown as open</div>`:''}${failNote(s)}</div>
-      <div class="rc">${dueChip(pid,t,s)}${chip}</div></div>${stPick('c',pid,t.id,s.id,odd?'':st)}`;
+      <div class="tm"><button class="tt" data-act="open" data-type="step" data-pid="${esc(pid)}" data-id="${esc(t.id)}" data-sid="${esc(s.id)}">${s===fs?IC_STAR:''}${hl(s.text||'Untitled step')}</button>${odd?`<div class="sl">status “${esc(odd)}” — unknown to this app, shown as open</div>`:''}${blockNote(s,st)}${failNote(s)}</div>
+      <div class="rc">${dueChip(pid,t,s)}${when}${chip}</div></div>${stPick('c',pid,t.id,s.id,odd?'':st)}`;
   };
   if(ph){
     if(!phOpen(pid,t))return fs&&!closedS(fs)?`<div class="subs" data-k="ss-${esc(t.id)}">${row(fs)}</div>`:''; // eingeklappt: nur der Focus-Schritt bleibt sichtbar
@@ -1864,7 +2019,7 @@ function boardGroups(p,d){
       const sub=[(e.tags||[]).map(t=>d.tags[t]?.label).filter(Boolean).join(', '),nodeName(e.nodeId)].filter(Boolean).join(' — ');
       const sn=hitSnip([e.label,sub,s.label],elRest(d,e)); // Treffer nur im Log / in der Beschreibung: Fundstelle zeigen
       const m=elMeta(d,e); // Experiment-Uebersicht: letzte Aktivitaet + offene verknuepfte Tasks/Schritte
-      return `<button class="el" data-k="e-${esc(e.id)}" data-act="open" data-type="element" data-pid="${esc(pid)}" data-id="${esc(e.id)}"><i style="--c:${esc(elColor(pid,e))}"></i><div><b>${hl(e.label)}</b><small>${esc(sub)}</small>${sn?`<small class="sn">${hl(sn)}</small>`:''}</div>${m.last||m.n?`<span class="em" title="${m.last?'Last activity '+esc(fmtDT(m.last)):'No activity logged'} · open linked tasks and steps: ${m.n}">${m.last?`<span>${esc(fmtDate(m.last,{day:'numeric',month:'short'}))}</span>`:''}${m.n?`<b>${m.n} open</b>`:''}</span>`:''}</button>`;}).join('')}</div>`;
+      return `<button class="el" data-k="e-${esc(e.id)}" data-act="open" data-type="element" data-pid="${esc(pid)}" data-id="${esc(e.id)}"><i style="--c:${esc(elColor(pid,e))}"></i><div><b>${hl(e.label)}</b><small>${esc(sub)}</small>${sn?`<small class="sn">${hl(sn)}</small>`:''}</div>${m.last||m.n?`<span class="em" title="${m.last?'Last activity '+esc(fmtDT(m.last)):'No activity logged'} · open linked tasks and steps: ${m.n}">${m.last?`<span>${esc(fmtShort(m.last))}</span>`:''}${m.n?`<b>${m.n} open</b>`:''}</span>`:''}</button>`;}).join('')}</div>`;
   }).filter(Boolean);
 }
 function elNewBtn(pid){return `<button class="md-empty" style="margin:6px 0 4px" data-k="en" data-act="elNew" data-pid="${esc(pid)}">＋ New element</button>`;}
@@ -1875,22 +2030,27 @@ function journalBody(p,d,bare){ // bare: nur die Tage, ohne den Schreiben-Knopf 
   const list=[...d.journal].filter(jHit).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
   // Jeder Abschnitt eines Tages mit Titel (frueher nur die ersten drei). Unter der Suche: nur die Abschnitte mit Treffer, samt Fundstelle.
   const secs=e=>{const all=e.sections||[];if(!q)return all;const m=all.filter(secHit);return m.length?m:all;};
-  return (bare?'':`<button class="md-empty" style="margin:6px 0 4px" data-k="jw" data-act="jwrite" data-pid="${esc(pid)}">＋ Write a journal entry</button>`)+list.map(e=>`<button class="jd" data-k="j-${esc(e.id)}" data-act="open" data-type="entry" data-pid="${esc(pid)}" data-id="${esc(e.id)}"><span class="d">${esc(fmtDate(e.date,{day:'numeric',month:'short'}))}</span><span class="x">${secs(e).map(s=>{const sn=hitSnip([s.title],[s.content]);return `<div>${hl(snip(s.title,90))}</div>${sn?`<div class="sn">${hl(sn)}</div>`:''}`;}).join('')}</span></button>`).join('')||'<div class="empty">No entries.</div>';
+  return (bare?'':`<button class="md-empty" style="margin:6px 0 4px" data-k="jw" data-act="jwrite" data-pid="${esc(pid)}">＋ Write a journal entry</button>`)+(list.map(e=>`<button class="jd" data-k="j-${esc(e.id)}" data-act="open" data-type="entry" data-pid="${esc(pid)}" data-id="${esc(e.id)}"><span class="d">${esc(fmtShort(e.date))}</span><span class="x">${secs(e).map(s=>{const sn=hitSnip([s.title],[s.content]);return `<div>${hl(snip(s.title,90))}</div>${sn?`<div class="sn">${hl(sn)}</div>`:''}`;}).join('')}</span></button>`).join('')||'<div class="empty">No entries.</div>');
 }
 
 // ════════════════════════════════════════════════════════════════════════════
-// 10. FELDER (Tasks, Schritte, Ideen, eigene Kalendereintraege; Elemente werden in der App nur angelegt, Journal-Abschnitte nur angehaengt)
+// 10. FELDER (Tasks, Schritte, Ideen, Elemente, Journal-Abschnitte, eigene Kalendereintraege)
 // ════════════════════════════════════════════════════════════════════════════
+function findJSec(pid,jid,sid){const e=S.data[pid]?.journal.find(x=>x.id===jid);return e&&(e.sections||[]).find(s=>s.id===sid)||null;}
 const FIELDS={
   'todo.text':{req:true,get:([p,i])=>findT(p,i)?.text,set:([p,i],v,d)=>{const t=d.todos.find(x=>x.id===i);t.text=v;t.modifiedAt=nowIso();}},
   'todo.notes':{get:([p,i])=>findT(p,i)?.notes,set:([p,i],v,d)=>{const t=d.todos.find(x=>x.id===i);t.notes=v;t.modifiedAt=nowIso();}},
   'todo.blockedBy':{get:([p,i])=>findT(p,i)?.blockedBy,set:([p,i],v,d)=>{const t=d.todos.find(x=>x.id===i);t.blockedBy=v||null;t.modifiedAt=nowIso();}},
   'todo.failedReason':{get:([p,i])=>findT(p,i)?.failedReason,set:([p,i],v,d)=>{const t=d.todos.find(x=>x.id===i);t.failedReason=v||null;t.modifiedAt=nowIso();}},
-  'step.failedReason':{get:([p,t,s])=>findS(p,t,s)?.failedReason,set:([p,t,s],v,d)=>{const tt=d.todos.find(x=>x.id===t);tt.subtasks.find(x=>x.id===s).failedReason=v||null;tt.modifiedAt=nowIso();}},
-  'step.text':{req:true,get:([p,t,s])=>findS(p,t,s)?.text,set:([p,t,s],v,d)=>{const tt=d.todos.find(x=>x.id===t);tt.subtasks.find(x=>x.id===s).text=v;tt.modifiedAt=nowIso();}},
-  'step.notes':{get:([p,t,s])=>findS(p,t,s)?.notes,set:([p,t,s],v,d)=>{const tt=d.todos.find(x=>x.id===t);tt.subtasks.find(x=>x.id===s).notes=v;tt.modifiedAt=nowIso();}},
+  'step.blockedBy':{get:([p,t,s])=>findS(p,t,s)?.blockedBy,set:([p,t,s],v,d)=>{const now=nowIso(),tt=d.todos.find(x=>x.id===t),st=tt.subtasks.find(x=>x.id===s);st.blockedBy=v||null;st.modifiedAt=now;tt.modifiedAt=now;}},
+  'step.failedReason':{get:([p,t,s])=>findS(p,t,s)?.failedReason,set:([p,t,s],v,d)=>{const now=nowIso(),tt=d.todos.find(x=>x.id===t),st=tt.subtasks.find(x=>x.id===s);st.failedReason=v||null;st.modifiedAt=now;tt.modifiedAt=now;}},
+  'step.text':{req:true,get:([p,t,s])=>findS(p,t,s)?.text,set:([p,t,s],v,d)=>{const now=nowIso(),tt=d.todos.find(x=>x.id===t),st=tt.subtasks.find(x=>x.id===s);st.text=v;st.modifiedAt=now;tt.modifiedAt=now;}},
+  'step.notes':{get:([p,t,s])=>findS(p,t,s)?.notes,set:([p,t,s],v,d)=>{const now=nowIso(),tt=d.todos.find(x=>x.id===t),st=tt.subtasks.find(x=>x.id===s);st.notes=v;st.modifiedAt=now;tt.modifiedAt=now;}},
   'idea.title':{req:true,get:([p,i])=>S.data[p]?.ideas.find(x=>x.id===i)?.title,set:([p,i],v,d)=>{const x=d.ideas.find(y=>y.id===i);x.title=v;x.modifiedAt=nowIso();}},
   'idea.desc':{get:([p,i])=>S.data[p]?.ideas.find(x=>x.id===i)?.desc,set:([p,i],v,d)=>{const x=d.ideas.find(y=>y.id===i);x.desc=v;x.modifiedAt=nowIso();}},
+  'el.label':{req:true,get:([p,i])=>findEl(p,i)?.label,set:([p,i],v,d)=>{const e=d.elements.find(x=>x.id===i);if(e){e.label=v;e.modifiedAt=nowIso();}}},
+  'el.desc':{get:([p,i])=>findEl(p,i)?.desc,set:([p,i],v,d)=>{const e=d.elements.find(x=>x.id===i);if(e){e.desc=v;e.modifiedAt=nowIso();}}},
+  'jsec.content':{get:([p,j,s])=>findJSec(p,j,s)?.content,set:([p,j,s],v,d,title)=>{const e=d.journal.find(x=>x.id===j),sc=e&&(e.sections||[]).find(y=>y.id===s);if(!sc)return;if(title!==undefined)sc.title=title;sc.content=v;e.modifiedAt=nowIso();}},
   // Eigene Kalendereintraege: Schluessel 'cal.<feld>|own|<id>'; set bekommt die Liste calendar.events (changeCal). Leere Felder werden nicht gespeichert.
   'cal.title':{req:true,get:([,i])=>findCalEv('own',i)?.title,set:([,i],v,L)=>{const e=L.find(x=>x.id===i);e.title=v;e.modifiedAt=nowIso();}},
   'cal.location':{get:([,i])=>findCalEv('own',i)?.location,set:([,i],v,L)=>{const e=L.find(x=>x.id===i);if(v)e.location=v;else delete e.location;e.modifiedAt=nowIso();}},
@@ -1899,9 +2059,9 @@ const FIELDS={
   'cal.description':{get:([,i])=>findCalEv('own',i)?.description,set:([,i],v,L)=>{const e=L.find(x=>x.id===i);if(String(v).trim())e.description=v;else delete e.description;e.modifiedAt=nowIso();}}
 };
 // Eine Feldaenderung dorthin schicken, wo das Feld lebt: Kalendereintraege in changeCal, alles andere ins Projekt
-function _chg(key,x,v){return key.startsWith('cal.')?changeCal(L=>x.f.set(x.args,v,L)):change(x.args[0],d=>x.f.set(x.args,v,d));}
+function _chg(key,x,v,extra){return key.startsWith('cal.')?changeCal(L=>x.f.set(x.args,v,L,extra)):change(x.args[0],d=>x.f.set(x.args,v,d,extra));}
 function _f(key){const a=key.split('|');const f=FIELDS[a[0]];return f?{f,args:a.slice(1)}:null;}
-function exists(key){const a=key.split('|');if(a[0].startsWith('todo'))return !!findT(a[1],a[2]);if(a[0].startsWith('step'))return !!findS(a[1],a[2],a[3]);if(a[0].startsWith('idea'))return !!S.data[a[1]]?.ideas.some(x=>x.id===a[2]);if(a[0].startsWith('cal'))return !!findCalEv('own',a[2]);return false;}
+function exists(key){const a=key.split('|');if(a[0].startsWith('todo'))return !!findT(a[1],a[2]);if(a[0].startsWith('step'))return !!findS(a[1],a[2],a[3]);if(a[0].startsWith('idea'))return !!S.data[a[1]]?.ideas.some(x=>x.id===a[2]);if(a[0].startsWith('el.'))return !!findEl(a[1],a[2]);if(a[0].startsWith('jsec.'))return !!findJSec(a[1],a[2],a[3]);if(a[0].startsWith('cal'))return !!findCalEv('own',a[2]);return false;}
 function commitTitle(key,raw){
   const x=_f(key);if(!x||!exists(key))return;
   const v=String(raw).replace(/\s*\n\s*/g,' ').trim();
@@ -1911,12 +2071,20 @@ function commitTitle(key,raw){
   if(x.f.chk){const m=x.f.chk(v);if(m){toast(m);render();return;}}
   _chg(key,x,v);
 }
-function startEdit(key){commitDraft();const x=_f(key);if(!x)return;const v=String(x.f.get(x.args)||'');ui.edit={key,value:v,orig:v};ui.focusSel='textarea[data-in="draft"]';render();}
+function startEdit(key,title){commitDraft();const x=_f(key);if(!x)return;const v=String(x.f.get(x.args)||'');ui.edit={key,value:v,orig:v,...(title!==undefined?{title:String(title),origTitle:String(title)}:{})};ui.focusSel='textarea[data-in="draft"]';render();}
 function commitDraft(){
   const e=ui.edit;if(!e)return;ui.edit=null;
   const x=_f(e.key);if(!x||!exists(e.key)){render();return;}
   const v=e.value.replace(/\s+$/,'');
-  if(v===String(x.f.get(x.args)||'').replace(/\s+$/,'')){render();return;}
+  const curV=String(x.f.get(x.args)||'').replace(/\s+$/,'');
+  if(e.title!==undefined){
+    const nt=String(e.title||'').replace(/\s*\n\s*/g,' ').trim()||String(e.origTitle||'').trim()||'Note';
+    const ot=String(e.origTitle||'').trim();
+    if(v===curV&&nt===ot){render();return;}
+    _chg(e.key,x,v,nt);
+    return;
+  }
+  if(v===curV){render();return;}
   _chg(e.key,x,v);
 }
 function titleIn(key,val,ph){return `<textarea class="ttl" rows="1" data-auto data-in="title" data-key="${esc(key)}" placeholder="${esc(ph||'Title')}">${esc(val||'')}</textarea>`;}
@@ -1924,11 +2092,13 @@ function lineIn(key,val,ph){return `<textarea class="ttl ln" rows="1" data-auto 
 function mdBox(key,text,ph,ro){
   if(!ro&&ui.edit&&ui.edit.key===key)return `<div class="edit" data-k="ed-${esc(key)}"><textarea data-in="draft" data-auto data-key="${esc(key)}">${esc(ui.edit.value)}</textarea><div class="bar"><button class="btn primary" data-act="saveEdit">Save</button><button class="btn" data-act="cancelEdit">Cancel</button><small>Ctrl+Enter saves · Markdown</small></div></div>`;
   if(!String(text||'').trim())return ro?'<div class="ro">—</div>':`<button class="md-empty" data-act="edit" data-key="${esc(key)}">${esc(ph||'Add text')}</button>`;
-  return `<div class="md">${md(text)}</div>`;
+  return `<div class="md">${hlHtml(md(text))}</div>`;
 }
 function editLink(key,text){return (ui.edit&&ui.edit.key===key)||!String(text||'').trim()?'':`<button class="lbtn" data-act="edit" data-key="${esc(key)}">✎ Edit</button>`;}
 function seg(items,cur,act,extra){return `<div class="seg">${items.map(([v,ic,l])=>`<button class="${v===cur?'on':''}" data-act="${act}" data-v="${esc(v)}"${extra} aria-pressed="${v===cur}">${ic&&SI[ic]?SI[ic]:''}${esc(l)}</button>`).join('')}</div>`;}
 
+function drFindBar(){return qq()?`<div class="dr-find" data-k="dr-find" style="display:none"><span></span><button class="lbtn" data-act="drFind" data-v="-1" aria-label="Previous match">‹ Prev</button><button class="lbtn" data-act="drFind" data-v="1" aria-label="Next match">Next ›</button></div>`:'';}
+function stampText(x,st){return [x.createdAt&&'Created '+fmtDT(x.createdAt),st==='done'&&x.completedAt&&'Done '+fmtDT(x.completedAt),st==='failed'&&x.failedAt&&'Failed '+fmtDT(x.failedAt),x.modifiedAt&&'Changed '+fmtDT(x.modifiedAt)].filter(Boolean).join(' · ');}
 // ── Schublade ──
 function renderDrawer(){
   const dr=ui.drawer;if(!dr)return '';
@@ -1949,19 +2119,19 @@ function renderDrawer(){
       <div class="dsec"><h3>Description ${editLink('cal.description|'+k,ev.description)}</h3>${mdBox('cal.description|'+k,ev.description,'Add a description')}</div>
       <div class="stamp">${[ev.createdAt&&'Created '+fmtDT(ev.createdAt),ev.modifiedAt&&'Changed '+fmtDT(ev.modifiedAt)].filter(Boolean).join(' · ')}</div>
       <div class="dz">${isArch(ev)?`<button class="btn" data-act="restore" data-kind="cal"${ia}>Restore entry</button>`:`<button class="btn" data-act="archiveAsk" data-kind="cal"${ia}>Archive entry…</button>`}</div>`;
-      return `<div class="scrim" data-k="scrim" data-act="closeDrawer"></div><aside class="drawer" data-k="dr-cal${esc(dr.pid+dr.id)}" role="dialog" aria-label="Details"><div class="dr-grip" title="Drag to resize — double-click resets" aria-hidden="true"></div><div class="dr-h">${head}<button class="dr-x" data-act="closeDrawer" aria-label="Close" title="Close (Esc)">✕</button></div><div class="dr-b">${body}</div></aside>`;
+      return `<div class="scrim" data-k="scrim" data-act="closeDrawer"></div><aside class="drawer" data-k="dr-cal${esc(dr.pid+dr.id)}" role="dialog" aria-label="Details"><div class="dr-grip" title="Drag to resize — double-click resets" aria-hidden="true"></div><div class="dr-h">${head}<button class="dr-x" data-act="closeDrawer" aria-label="Close" title="Close (Esc)">✕</button></div>${drFindBar()}<div class="dr-b">${body}</div></aside>`;
     }
     const g=dr.pid==='google',att=(Array.isArray(ev.attendees)?ev.attendees:[]).map(a=>String(a||'').trim()).filter(Boolean),link=/^https?:\/\//i.test(String(ev.link||''))?String(ev.link):'';
-    const head=`<div style="flex:1;min-width:0"><div class="k">${g?'Google Calendar':'Calendar entry'}${isArch(ev)?' · archived':''}</div><div class="ttl" style="border:0">${esc(ev.title||'(no title)')}</div></div>`;
+    const head=`<div style="flex:1;min-width:0"><div class="k">${g?'Google Calendar':'Calendar entry'}${isArch(ev)?' · archived':''}</div><div class="ttl" style="border:0">${hl(ev.title||'(no title)')}</div></div>`;
     const body=`${archNote(ev)}<div class="kv"><span>When</span><div>${esc(calWhen(ev))}</div>
-      ${ev.location?`<span>Where</span><div>${esc(ev.location)}</div>`:''}
-      ${att.length?`<span>With</span><div>${esc(att.join(', '))}</div>`:''}
+      ${ev.location?`<span>Where</span><div>${hl(ev.location)}</div>`:''}
+      ${att.length?`<span>With</span><div>${hl(att.join(', '))}</div>`:''}
       ${link?`<span>Link</span><div><a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc((x=>x.length>60?x.slice(0,59)+'…':x)(link.replace(/^https?:\/\//i,'')))}</a></div>`:''}
     </div>
     <div class="ro">From Google Calendar — change it in Google.</div>
-    <div class="dsec"><h3>Description</h3>${String(ev.description||'').trim()?`<div class="md">${md(ev.description)}</div>`:'<div class="ro">—</div>'}</div>
+    <div class="dsec"><h3>Description</h3>${String(ev.description||'').trim()?`<div class="md">${hlHtml(md(ev.description))}</div>`:'<div class="ro">—</div>'}</div>
     <div class="stamp">${[ev.createdAt&&'Created '+fmtDT(ev.createdAt),ev.modifiedAt&&'Changed '+fmtDT(ev.modifiedAt)].filter(Boolean).join(' · ')}</div>`;
-    return `<div class="scrim" data-k="scrim" data-act="closeDrawer"></div><aside class="drawer" data-k="dr-cal${esc(dr.pid+dr.id)}" role="dialog" aria-label="Details"><div class="dr-grip" title="Drag to resize — double-click resets" aria-hidden="true"></div><div class="dr-h">${head}<button class="dr-x" data-act="closeDrawer" aria-label="Close" title="Close (Esc)">✕</button></div><div class="dr-b">${body}</div></aside>`;
+    return `<div class="scrim" data-k="scrim" data-act="closeDrawer"></div><aside class="drawer" data-k="dr-cal${esc(dr.pid+dr.id)}" role="dialog" aria-label="Details"><div class="dr-grip" title="Drag to resize — double-click resets" aria-hidden="true"></div><div class="dr-h">${head}<button class="dr-x" data-act="closeDrawer" aria-label="Close" title="Close (Esc)">✕</button></div>${drFindBar()}<div class="dr-b">${body}</div></aside>`;
   }
   const p=projById(dr.pid),d=S.data[dr.pid];if(!p||!d)return '';
   let head='',body='';
@@ -1986,11 +2156,11 @@ function renderDrawer(){
     </div>
     <div class="dsec"><h3>Notes ${editLink('todo.notes|'+k,t.notes)}</h3>${mdBox('todo.notes|'+k,t.notes,'Add notes')}</div>
     <div class="dsec"><h3>Steps ${subs.length?`<span class="ro">${subs.filter(s=>sSt(s)==='done').length}/${subs.length} done${subs.some(s=>sSt(s)==='failed')?' · '+subs.filter(s=>sSt(s)==='failed').length+' failed':''}</span>`:''}</h3>
-      ${(()=>{let hid=0;const rows=subs.map(s=>{const ss=sSt(s);if(ui.hideDone&&isEnd(ss)&&!(s.focus&&isF)){hid++;return '';}return `<div class="s${ss==='done'?' done':ss==='failed'?' failed':''}" style="margin-left:12px" data-k="ds-${esc(s.id)}">${stBox('d',dr.pid,t.id,s.id,ss)}<div class="tm"><button class="tt" data-act="open" data-type="step"${pa} data-id="${esc(t.id)}" data-sid="${esc(s.id)}">${s.focus&&isF?IC_STAR:''}${esc(s.text)}</button></div></div>${stPick('d',dr.pid,t.id,s.id,oddSt(s,STEP_KNOWN)?'':ss)}`;}).join('');return rows+(hid?`<div class="s hidden-n" style="margin-left:12px">${plural(hid,'closed step')} hidden</div>`:'');})()}
+      ${(()=>{let hid=0;const rows=subs.map(s=>{const ss=sSt(s);if(ui.hideDone&&isEnd(ss)&&!(s.focus&&isF)&&!qq()){hid++;return '';}const doneAt=ss==='done'?s.completedAt:ss==='failed'?s.failedAt:null;const when=doneAt?`<span class="when" title="${ss==='failed'?'Failed':'Done'} ${esc(fmtDT(doneAt))}">${esc(fmtShort(doneAt))}</span>`:'';return `<div class="s${ss==='done'?' done':ss==='failed'?' failed':ss==='blocked'?' blocked':''}" style="margin-left:12px" data-k="ds-${esc(s.id)}">${stBox('d',dr.pid,t.id,s.id,ss)}<div class="tm"><button class="tt" data-act="open" data-type="step"${pa} data-id="${esc(t.id)}" data-sid="${esc(s.id)}">${s.focus&&isF?IC_STAR:''}${hl(s.text)}</button>${blockNote(s,ss)}${failNote(s)}</div><div class="rc">${dueChip(dr.pid,t,s)}${when}</div></div>${stPick('d',dr.pid,t.id,s.id,oddSt(s,STEP_KNOWN)?'':ss)}`;}).join('');return rows+(hid?`<div class="s hidden-n" style="margin-left:12px">${plural(hid,'closed step')} hidden</div>`:'');})()}
       <input class="inl" style="margin-top:6px" data-add="step"${ia} placeholder="Add a step — Enter adds">
     </div>
-    ${asubs.length?`<div class="dsec"><h3>Archived steps <span class="ro">${asubs.length}</span></h3>${asubs.map(s=>`<div class="arow" data-k="das-${esc(s.id)}"><button class="x lbtn" data-act="open" data-type="step"${pa} data-id="${esc(t.id)}" data-sid="${esc(s.id)}">${mark(sSt(s))} ${esc(s.text)}<small>${esc(fmtDT(s.archivedAt))}${s.archivedReason?' — '+esc(s.archivedReason):''}</small></button><button class="lbtn" data-act="restore" data-kind="step"${pa} data-id="${esc(t.id)}" data-sid="${esc(s.id)}">Restore</button></div>`).join('')}</div>`:''}
-    <div class="stamp">${[t.createdAt&&'Created '+fmtDT(t.createdAt),t.modifiedAt&&'Changed '+fmtDT(t.modifiedAt)].filter(Boolean).join(' · ')}</div>
+    ${asubs.length?`<div class="dsec"><h3>Archived steps <span class="ro">${asubs.length}</span></h3>${asubs.map(s=>`<div class="arow" data-k="das-${esc(s.id)}"><button class="x lbtn" data-act="open" data-type="step"${pa} data-id="${esc(t.id)}" data-sid="${esc(s.id)}">${mark(sSt(s))} ${hl(s.text)}<small>${esc(fmtDT(s.archivedAt))}${s.archivedReason?' — '+esc(s.archivedReason):''}</small></button><button class="lbtn" data-act="restore" data-kind="step"${pa} data-id="${esc(t.id)}" data-sid="${esc(s.id)}">Restore</button></div>`).join('')}</div>`:''}
+    <div class="stamp">${esc(stampText(t,st))}</div>
     <div class="dz">${isArch(t)?`<button class="btn" data-act="restore" data-kind="todo"${ia}>Restore task</button>`:`<button class="btn" data-act="archiveAsk" data-kind="todo"${ia}>Archive task…</button>`}</div>`;
   }else if(dr.type==='step'){
     const t=findT(dr.pid,dr.id),s=findS(dr.pid,dr.id,dr.sid);if(!t||!s)return '';
@@ -1998,6 +2168,7 @@ function renderDrawer(){
     head=`<div style="flex:1;min-width:0"><div class="k"><button class="lbtn" style="margin-left:-6px" data-act="open" data-type="todo"${pa} data-id="${esc(t.id)}">↰ ${esc(snip(t.text,70))}</button></div>${titleIn('step.text|'+k,s.text,'Step')}</div>`;
     body=`${archNote(s)}<div class="kv">
       <span>Status</span><div>${seg(STEP_ST,oddSt(s,STEP_KNOWN)?'':st,'setStepStatus',sa)}${oddSt(s,STEP_KNOWN)?`<span class="ro">stored as “${esc(oddSt(s,STEP_KNOWN))}” — unknown to this app, shown as open</span>`:''}</div>
+      ${st==='blocked'?`<span>Waiting for</span><div style="display:block">${titleIn('step.blockedBy|'+k,s.blockedBy||'','e.g. primers, sequencing')}</div>`:''}
       ${st==='failed'?`<span>Why it failed</span><div style="display:block">${titleIn('step.failedReason|'+k,s.failedReason||'','e.g. no band on the gel')}</div>`:''}
       <span>Focus step</span><div>${isF?`<button class="btn${s.focus?' primary':''}" data-act="toggleStepFocus"${sa}>${s.focus?'★ Focus step':'☆ Make focus step'}</button>`:'<span class="ro">Only the focus task has a focus step.</span>'}</div>
       <span>Element</span><div>${s.elementId?elChip(dr.pid,s.elementId)+`<button class="lbtn" data-act="unlinkStep"${sa}>Remove</button>`:''}<button class="lbtn" data-act="pickElStep"${sa}>${s.elementId?'Change':'＋ Link element'}</button></div>
@@ -2005,33 +2176,50 @@ function renderDrawer(){
       ${s.dueDate?`<span>Turns orange</span><div>${seg(WARN_PRESETS,String(warnOf(s)),'setWarn',sa)}<input type="number" min="0" max="365" class="inl warn-n" data-in="warn"${sa} value="${warnOf(s)}" aria-label="Days before the due date"><span class="ro">days before</span></div>`:''}
     </div>
     <div class="dsec"><h3>Notes ${editLink('step.notes|'+k,s.notes)}</h3>${mdBox('step.notes|'+k,s.notes,'Add notes')}</div>
+    <div class="stamp">${esc(stampText(s,st))}</div>
     <div class="dz">${isArch(s)?`<button class="btn" data-act="restore" data-kind="step"${sa}>Restore step</button>`:`<button class="btn" data-act="archiveAsk" data-kind="step"${sa}>Archive step…</button>`}</div>`;
   }else if(dr.type==='idea'){
     const i=d.ideas.find(x=>x.id===dr.id);if(!i)return '';
     const k=dr.pid+'|'+i.id,ia=pa+` data-id="${esc(i.id)}"`;
     head=`<div style="flex:1;min-width:0"><div class="k">Idea · ${esc(p.name)}${i.archived?' · archived':''}</div>${titleIn('idea.title|'+k,i.title,'Idea')}</div>`;
     body=`${archNote(i)}<div class="dsec"><h3>Description ${editLink('idea.desc|'+k,i.desc)}</h3>${mdBox('idea.desc|'+k,i.desc,'Describe the idea')}</div>
-    <div class="stamp">${i.createdAt?'Created '+esc(fmtDT(i.createdAt)):''}</div>
+    <div class="stamp">${esc(stampText(i,''))}</div>
     <div class="dz">${i.archived?`<button class="btn" data-act="restore" data-kind="idea"${ia}>Restore idea</button>`:`<button class="btn" data-act="archiveAsk" data-kind="idea"${ia}>Archive idea…</button>`}</div>`;
   }else if(dr.type==='element'){
     const e=findEl(dr.pid,dr.id);if(!e)return '';
+    const k=dr.pid+'|'+e.id,ia=pa+` data-id="${esc(e.id)}"`;
     const s=stInfo(dr.pid,e.status);
     const path=[];let cur=d.nodes.find(n=>n.id===e.nodeId);const seen=new Set();while(cur&&!seen.has(cur.id)){seen.add(cur.id);path.unshift(cur.label);cur=cur.parentId?d.nodes.find(n=>n.id===cur.parentId):null;}
     const linked=[];d.todos.forEach(t=>{if(t.elementId===e.id)linked.push({t});(t.subtasks||[]).forEach(x=>{if(x.elementId===e.id)linked.push({t,s:x});});});
-    const log=(e.log||[]).slice().reverse();const shown=dr.all?log:log.slice(0,10);
-    head=`<div style="flex:1;min-width:0"><div class="k">Element · ${esc(p.name)}${path.length?' · '+esc(path.join(' › ')):''}</div><div class="ttl" style="border:0">${esc(e.label)}</div></div>`;
-    body=`<div class="kv"><span>Status</span><div><span class="pill" style="background:${esc(s.bg)};color:${esc(s.fg)}">${esc(s.icon)} ${esc(s.label)}</span></div><span>Tags</span><div>${esc((e.tags||[]).map(t=>d.tags[t]?.label).filter(Boolean).join(', ')||'—')}</div></div>
-    ${archNote(e)}
-    ${(e.desc||'').trim()?`<div class="dsec"><h3>Description</h3><div class="md">${md(e.desc)}</div></div>`:''}
-    ${linked.length?`<div class="dsec"><h3>Linked tasks</h3>${linked.map(({t,s:x})=>`<div><button class="lbtn" data-act="open" data-type="${x?'step':'todo'}"${pa} data-id="${esc(t.id)}"${x?` data-sid="${esc(x.id)}"`:''}>${mark(x?sSt(x):tSt(t))} ${esc(snip(x?x.text:t.text,80))}</button></div>`).join('')}</div>`:''}
-    ${(e.custom||[]).map(c=>c.type==='link'?`<div class="dsec"><h3>${esc(c.title)}</h3>${(c.links||[]).map(l=>l.type==='element'?elChip(dr.pid,l.id):esc(d.nodes.find(n=>n.id===l.id)?.label||'')).join(' ')}</div>`:`<div class="dsec"><h3>${esc(c.title)}</h3>${(c.content||'').trim()?`<div class="md">${md(c.content)}</div>`:'<div class="ro">—</div>'}</div>`).join('')}
-    ${log.length?`<div class="dsec"><h3>Activity (${log.length})</h3>${shown.map(l=>`<div class="logi"><small>${esc(fmtDT(l.time))}</small><div class="md">${md(l.msg)}</div></div>`).join('')}${log.length>shown.length?`<button class="lbtn" data-act="logAll">Show all ${log.length}</button>`:''}</div>`:''}`;
+    const log=(e.log||[]).slice().reverse();
+    const qHitOld=qq()&&log.slice(10).some(l=>l&&hit(l.msg));
+    const shown=(dr.all||qHitOld)?log:log.slice(0,10);
+    const stKeys=Object.keys(d.statuses||{});if(e.status&&!stKeys.includes(e.status))stKeys.push(e.status);
+    const nTree=_nodeTree(d.nodes);
+    const tagEntries=Object.entries(d.tags||{});
+    const extraTags=(e.tags||[]).filter(t=>!(d.tags&&d.tags[t]));
+    head=`<div style="flex:1;min-width:0"><div class="k">Element · ${esc(p.name)}${path.length?' · '+esc(path.join(' › ')):''}${isArch(e)?' · archived':''}</div>${titleIn('el.label|'+k,e.label,'Element')}</div>`;
+    body=`${archNote(e)}<div class="kv">
+      <span>Status</span><div><span class="pill" style="background:${esc(s.bg)};color:${esc(s.fg)}">${esc(s.icon)} ${esc(s.label)}</span><select class="inl" style="width:auto" data-in="elStatus"${ia} aria-label="Status">${stKeys.map(sk=>{const si=stInfo(dr.pid,sk);return `<option value="${esc(sk)}"${e.status===sk?' selected':''}>${esc((si.icon?si.icon+' ':'')+si.label)}</option>`;}).join('')}</select></div>
+      ${nTree.length?`<span>Group</span><div><select class="inl" style="width:auto" data-in="elNode"${ia} aria-label="Group">${nTree.map(([n,lvl])=>`<option value="${esc(n.id)}"${e.nodeId===n.id?' selected':''}>${'\u00A0\u00A0\u00A0'.repeat(lvl)}${esc(n.label||'Untitled group')}</option>`).join('')}</select></div>`:''}
+      <span>Tags</span><div>${tagEntries.length?`<div class="seg" role="group" aria-label="Tags">${tagEntries.map(([tk,tv])=>{const on=(e.tags||[]).includes(tk);return `<button class="${on?'on':''}" data-act="toggleElTag"${ia} data-v="${esc(tk)}" aria-pressed="${on}">${hl(tv.label||tk)}</button>`;}).join('')}</div>`:'<span class="ro">—</span>'}${extraTags.length?`<span class="ro">${hl(extraTags.join(', '))}</span>`:''}</div>
+    </div>
+    <div class="dsec"><h3>Description ${editLink('el.desc|'+k,e.desc)}</h3>${mdBox('el.desc|'+k,e.desc,'Add a description')}</div>
+    ${linked.length?`<div class="dsec"><h3>Linked tasks</h3>${linked.map(({t,s:x})=>`<div><button class="lbtn" data-act="open" data-type="${x?'step':'todo'}"${pa} data-id="${esc(t.id)}"${x?` data-sid="${esc(x.id)}"`:''}>${mark(x?sSt(x):tSt(t))} ${hl(snip(x?x.text:t.text,80))}</button></div>`).join('')}</div>`:''}
+    ${(e.custom||[]).map(c=>c.type==='link'?`<div class="dsec"><h3>${hl(c.title)}</h3>${(c.links||[]).map(l=>l.type==='element'?elChip(dr.pid,l.id):hl(d.nodes.find(n=>n.id===l.id)?.label||'')).join(' ')}</div>`:`<div class="dsec"><h3>${hl(c.title)}</h3>${(c.content||'').trim()?`<div class="md">${hlHtml(md(c.content))}</div>`:'<div class="ro">—</div>'}</div>`).join('')}
+    ${log.length?`<div class="dsec"><h3>Activity (${log.length})</h3>${shown.map(l=>`<div class="logi"><small>${esc(fmtDT(l.time))}</small><div class="md">${hlHtml(md(l.msg))}</div></div>`).join('')}${log.length>shown.length?`<button class="lbtn" data-act="logAll">Show all ${log.length}</button>`:''}</div>`:''}
+    <div class="stamp">${esc(stampText(e,e.status))}</div>
+    <div class="dz">${isArch(e)?`<button class="btn" data-act="restore" data-kind="el"${ia}>Restore element</button>`:`<button class="btn" data-act="archiveAsk" data-kind="el"${ia}>Archive element…</button>`}</div>`;
   }else if(dr.type==='entry'){
     const e=d.journal.find(x=>x.id===dr.id);if(!e)return '';
     head=`<div style="flex:1;min-width:0"><div class="k">Journal · ${esc(p.name)}</div><div class="ttl" style="border:0">${esc(fmtDate(e.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</div></div>`;
-    body=`<div class="ro"><button class="lbtn" data-act="jwrite" data-pid="${esc(dr.pid)}" data-date="${esc(e.date)}">＋ Add a section to this day</button></div>`+(e.sections||[]).map(s=>`<div class="dsec"><h3>${esc(s.title)}</h3>${(s.content||'').trim()?`<div class="md">${md(s.content)}</div>`:'<div class="ro">—</div>'}</div>`).join('');
+    body=`<div class="ro"><button class="lbtn" data-act="jwrite" data-pid="${esc(dr.pid)}" data-date="${esc(e.date)}">＋ Add a section to this day</button></div>`+(e.sections||[]).map(s=>{
+      const sk='jsec.content|'+dr.pid+'|'+e.id+'|'+s.id,ed=ui.edit&&ui.edit.key===sk;
+      if(ed)return `<div class="dsec"><div class="edit" data-k="ed-${esc(sk)}"><input type="text" class="inl" style="margin-bottom:6px;font-weight:600" data-in="draftTitle" value="${esc(ui.edit.title)}" placeholder="Section title" autocomplete="off"><textarea data-in="draft" data-auto data-key="${esc(sk)}">${esc(ui.edit.value)}</textarea><div class="bar"><button class="btn primary" data-act="saveEdit">Save</button><button class="btn" data-act="cancelEdit">Cancel</button><small>Ctrl+Enter saves · Markdown</small></div></div></div>`;
+      return `<div class="dsec"><h3>${hl(s.title||'Untitled section')} <button class="lbtn" data-act="editSec" data-key="${esc(sk)}" data-title="${esc(s.title||'')}">✎ Edit</button></h3>${(s.content||'').trim()?`<div class="md">${hlHtml(md(s.content))}</div>`:'<div class="ro">—</div>'}</div>`;
+    }).join('')+`<div class="stamp">${esc(stampText(e,''))}</div>`;
   }
-  return `<div class="scrim" data-k="scrim" data-act="closeDrawer"></div><aside class="drawer" style="${projVars(p)}" data-k="dr-${esc(dr.type+dr.pid+dr.id+(dr.sid||''))}" role="dialog" aria-label="Details"><div class="dr-grip" title="Drag to resize — double-click resets" aria-hidden="true"></div><div class="dr-h">${head}<button class="dr-x" data-act="closeDrawer" aria-label="Close" title="Close (Esc)">✕</button></div><div class="dr-b">${body}</div></aside>`;
+  return `<div class="scrim" data-k="scrim" data-act="closeDrawer"></div><aside class="drawer" style="${projVars(p)}" data-k="dr-${esc(dr.type+dr.pid+dr.id+(dr.sid||''))}" role="dialog" aria-label="Details"><div class="dr-grip" title="Drag to resize — double-click resets" aria-hidden="true"></div><div class="dr-h">${head}<button class="dr-x" data-act="closeDrawer" aria-label="Close" title="Close (Esc)">✕</button></div>${drFindBar()}<div class="dr-b">${body}</div></aside>`;
 }
 
 // ── Dialoge + Toast ──
@@ -2110,13 +2298,13 @@ function renderDialog(){
       <div class="fld"><label for="jwc">Text</label><textarea id="jwc" rows="9" data-in="dlg" data-name="content" style="font:13px/1.5 var(--mono)" placeholder="What happened, what you saw, what comes next">${esc(d.content||'')}</textarea><div class="help">Markdown works: **bold**, lists, tables. Ctrl+Enter saves.</div>${d.err?`<div class="err">${esc(d.err)}</div>`:''}</div>
       <div class="acts"><button class="btn" data-act="closeDialog">Cancel</button><button class="btn primary" data-act="jsave">Save to journal</button></div>`;
   }else if(d.type==='archive'){
-    const what={todo:'task',step:'step',idea:'idea',cal:'calendar entry'}[d.kind];
-    inner=`<h2>Archive this ${what}?</h2><p>“${esc(snip(d.label,90))}” ${d.kind==='cal'?'leaves the calendar':'leaves the lists'} but is kept exactly as it is${d.kind==='todo'?', with all its steps and which of them are done':''}. ${d.kind==='cal'?'“archived” at the top of the calendar':'⋯ → Archived items'} brings it back.</p>
+    const what={todo:'task',step:'step',idea:'idea',cal:'calendar entry',el:'element'}[d.kind];
+    inner=`<h2>Archive this ${what}?</h2><p>“${esc(snip(d.label,90))}” ${d.kind==='cal'?'leaves the calendar':d.kind==='el'?'leaves the board':'leaves the lists'} but is kept exactly as it is${d.kind==='todo'?', with all its steps and which of them are done':''}. ${d.kind==='cal'?'“archived” at the top of the calendar':'⋯ → Archived items'} brings it back.</p>
       <div class="fld"><label for="arr">Why? (optional)</label><input id="arr" type="text" data-in="dlg" data-name="reason" value="${esc(d.reason||'')}" placeholder="e.g. replaced by the Gibson route" autocomplete="off"></div>
       <div class="acts"><button class="btn" data-act="closeDialog">Cancel</button><button class="btn primary" data-act="doArchive">Archive ${what}</button></div>`;
   }else if(d.type==='fail'){
     const what=d.kind==='todo'?'task':'step',bl=d.st==='blocked'; // ein Fenster fuer jeden Status, der einen Grund traegt
-    inner=`<h2>Mark this ${what} as ${bl?'blocked':'failed'}?</h2><p>“${esc(snip(d.label,90))}” ${bl?'stays in its list, marked as waiting, with the reason shown in its row':d.kind==='todo'?'moves to Closed, marked ✕ instead of ✓, with all its steps exactly as they are':'stays in its task, marked ✕ instead of ✓'}. Any other status can be set again later.</p>
+    inner=`<h2>Mark this ${what} as ${bl?'blocked':'failed'}?</h2><p>“${esc(snip(d.label,90))}” ${bl?(d.kind==='todo'?'stays in its list, marked as waiting, with the reason shown in its row':'stays in its task, marked as waiting, with the reason shown in its row'):d.kind==='todo'?'moves to Closed, marked ✕ instead of ✓, with all its steps exactly as they are':'stays in its task, marked ✕ instead of ✓'}. Any other status can be set again later.</p>
       <div class="fld"><label for="flr">${bl?'What is it waiting for?':'Why did it fail?'}</label><input id="flr" type="text" data-in="dlg" data-name="reason" value="${esc(d.reason||'')}" placeholder="${bl?'e.g. primers, sequencing':d.kind==='todo'?'e.g. no colonies after two attempts':'e.g. no band on the gel'}" autocomplete="off"></div>
       <div class="acts"><button class="btn" data-act="closeDialog">Cancel</button><button class="btn primary" data-act="doFail">Mark as ${bl?'blocked':'failed'}</button></div>`;
   }else if(d.type==='calnew'){
@@ -2131,9 +2319,7 @@ function renderDialog(){
       <div class="acts"><button class="btn" data-act="closeDialog">Cancel</button><button class="btn primary" data-act="calSave">Add entry</button></div>`;
   }else if(d.type==='elnew'){
     // Neues Element in einem Fenster: Name, Gruppe (bestehende oder neue), Status, Tags, Beschreibung. Enter legt an, Esc bricht ab.
-    const D=S.data[d.pid]||{nodes:[],statuses:{},tags:{}},N=D.nodes||[];
-    const tree=[],seen=new Set(),walk=(par,k)=>N.filter(n=>(n.parentId||null)===par&&!seen.has(n.id)).sort((a,b)=>(a.order??0)-(b.order??0)).forEach(n=>{seen.add(n.id);tree.push([n,k]);walk(n.id,k+1);});
-    walk(null,0);N.forEach(n=>{if(!seen.has(n.id))tree.push([n,0]);}); // Gruppen mit fehlender Elterngruppe trotzdem anbieten
+    const D=S.data[d.pid]||{nodes:[],statuses:{},tags:{}},tree=_nodeTree(D.nodes);
     const isNew=!tree.length||d.node==='__new';
     const tags=Object.entries(D.tags||{});
     inner=`<h2>New element · ${esc(projById(d.pid)?.name||'')}</h2>
@@ -2162,14 +2348,14 @@ function renderDialog(){
       ${grp('Tasks',T.map(t=>{const n=(t.subtasks||[]).length,dn=(t.subtasks||[]).filter(s=>sSt(s)==='done').length;return row(`data-act="open" data-type="todo" ${pa} data-id="${esc(t.id)}"`,esc(t.text||'Untitled task')+` <span class="ro">· ${esc(tSt(t).replace('_',' '))}${n?` · ${dn}/${n} steps done`:''}</span>`,t,`data-act="restore" data-kind="todo" ${pa} data-id="${esc(t.id)}"`);}))}
       ${grp('Steps',St.map(({t,s})=>row(`data-act="open" data-type="step" ${pa} data-id="${esc(t.id)}" data-sid="${esc(s.id)}"`,mark(sSt(s))+' '+esc(s.text)+` <span class="ro">· in “${esc(snip(t.text,50))}”</span>`,s,`data-act="restore" data-kind="step" ${pa} data-id="${esc(t.id)}" data-sid="${esc(s.id)}"`)))}
       ${grp('Ideas',I.map(i=>row(`data-act="open" data-type="idea" ${pa} data-id="${esc(i.id)}"`,esc(i.title||'Untitled idea'),i,`data-act="restore" data-kind="idea" ${pa} data-id="${esc(i.id)}"`)))}
-      ${grp('Elements',E.map(e=>row(`data-act="open" data-type="element" ${pa} data-id="${esc(e.id)}"`,esc(e.label),e,'')))}
+      ${grp('Elements',E.map(e=>row(`data-act="open" data-type="element" ${pa} data-id="${esc(e.id)}"`,esc(e.label),e,`data-act="restore" data-kind="el" ${pa} data-id="${esc(e.id)}"`)))}
       ${T.length+St.length+I.length+E.length?'':'<p class="ro" style="margin-top:10px">Nothing archived yet.</p>'}
       <div class="acts"><button class="btn primary" data-act="closeDialog">Close</button></div>`;
   }else if(d.type==='help'){
     wide=true;const ph=isPhone();
     inner=`<h2>How ResearchGraph works</h2><ul class="hl">
       ${ph?'<li>The projects are the tabs at the top, side by side, each with its short name and its number of open tasks; tap one to switch. The short name is the first word of the project name unless you set one under ⋯ → Rename or recolour. Tasks, Board, Journal and Calendar are at the bottom, with the magnifier for the search and the ⋯ menu beside them. Everything else — the menu of the project, closed steps, frozen projects, undo, dark mode, size, the GitHub connection — is in the ⋯ menu.</li>':'<li>Every active project is a column. Drag the thin line between two columns to change their width.</li>'}
-      <li>The box in front of a task or step shows its status: empty = open, dot = in progress, stroke = blocked, tick = done, cross = failed. Click it and pick the new status right below — in any direction. Blocked tasks show what they wait for.</li>
+      <li>The box in front of a task or step shows its status: empty = open, dot = in progress, stroke = blocked, tick = done, cross = failed. Click it and pick the new status right beside it — in any direction. Blocked tasks and steps show what they wait for.</li>
       <li>Something that did not work is set to <b>failed</b>; the app asks why, and the reason stays with it. Steps and tasks work the same way.</li>
       <li>A task you set to done or failed moves to <b>Closed</b> at the bottom of its project. Click “Closed” to see them, newest first; the box brings one back.</li>
       <li>Search looks through everything — tasks (also closed and archived ones), ideas, elements with their activity, every journal section. The numbers next to Tasks / Board / Journal show where the matches are.</li>
@@ -2191,20 +2377,28 @@ function renderDialog(){
 // ════════════════════════════════════════════════════════════════════════════
 // 11. AKTIONEN — Datenaenderungen nur ueber change()/changeProject()/addProject()
 // ════════════════════════════════════════════════════════════════════════════
-function setStepSt(s,st,reason){s.status=st;if(st==='failed'){s.failedAt=nowIso();s.failedReason=String(reason||'').trim()||null;}else{delete s.failedAt;delete s.failedReason;}}
+function setStepSt(s,st,reason){
+  const now=nowIso(),was=sSt(s);s.status=st;
+  if(st==='done'&&was!=='done')s.completedAt=now;
+  if(st!=='done')s.completedAt=null;
+  if(st==='failed'){s.failedAt=now;s.failedReason=String(reason||'').trim()||null;}else{delete s.failedAt;delete s.failedReason;}
+  if(st!=='blocked')delete s.blockedBy;else if(reason!==undefined)s.blockedBy=String(reason||'').trim()||null;
+  s.modifiedAt=now;
+}
 function setTodoStatus(t,st,reason){
   const now=nowIso(),was=tSt(t);t.status=st;
   if(st==='done'&&was!=='done')t.completedAt=now;
   if(st!=='done')t.completedAt=null;
   if(st==='failed'){t.failedAt=now;t.failedReason=String(reason||'').trim()||null;}else{delete t.failedAt;delete t.failedReason;}
   if(st!=='blocked')t.blockedBy=null;else if(reason!==undefined)t.blockedBy=String(reason||'').trim()||null;
+  if(isEnd(st)&&(t.focus||t.northStar)){t.focus=false;if('northStar' in t)delete t.northStar;(t.subtasks||[]).forEach(s=>{if(s.focus){s.focus=false;s.modifiedAt=now;}});}
   t.modifiedAt=now;
 }
 // Vorlauf (Tage vor dem Datum, ab denen die Marke orange wird) an Task oder Schritt setzen
 function setWarn(a,raw){
   const n=Math.round(+raw);if(!Number.isFinite(n)||n<0||n>365||String(raw).trim()===''){render();return;}
   const x=a.sid?findS(a.pid,a.id,a.sid):findT(a.pid,a.id);if(!x||warnOf(x)===n&&x.dueWarnDays!==undefined){render();return;}
-  change(a.pid,d=>{x.dueWarnDays=n;d.todos.find(t=>t.id===a.id).modifiedAt=nowIso();});
+  change(a.pid,d=>{const now=nowIso();x.dueWarnDays=n;if(a.sid)x.modifiedAt=now;d.todos.find(t=>t.id===a.id).modifiedAt=now;});
 }
 function setFocus(d,t,on){
   const now=nowIso();
@@ -2214,7 +2408,7 @@ function setFocus(d,t,on){
   t.modifiedAt=now;
 }
 const A=el=>el.dataset;
-function openDrawer(dr){commitDraft();ui.drawer=dr;ui.menu=null;render();}
+function openDrawer(dr){commitDraft();ui.drawer=dr;ui.menu=null;ui.drHit=0;ui.drJump=!!qq();render();}
 const ACT={
   page:el=>{commitDraft();ui.page=A(el).v;ui.drawer=null;localStorage.setItem('rg3_page',ui.page);render();},
   clearQ:()=>{ui.q='';render();},
@@ -2249,6 +2443,7 @@ const ACT={
   calNav:el=>{const v=+A(el).v;if(!v)return calGoto(todayStr());const s=calRef(),d=new Date(+s.slice(0,4),+s.slice(5,7)-1+v,1,12);calGoto(d.toLocaleDateString('en-CA'));},
   toggleClosed:el=>{const pid=A(el).pid;if(qq())return;if(ui.closedOpen.has(pid))ui.closedOpen.delete(pid);else ui.closedOpen.add(pid);lsSet('rg3_closed',[...ui.closedOpen]);render();},
   open:el=>{const a=A(el);if(ui.dialog&&(ui.dialog.type==='parch'||ui.dialog.type==='carch')){ui.dialog=null;ui.stack=[];}openDrawer({type:a.type,pid:a.pid,id:a.id,sid:a.sid});},
+  drFind:el=>{ui.drHit+=(+A(el).v||1);ui.drJump=true;syncDrawerFind(document.getElementById('app'));},
   closeDrawer:()=>{commitDraft();ui.drawer=null;render();},
   setStatus:el=>{
     const a=A(el),t=findT(a.pid,a.id),v=a.v;ui.pick=null;
@@ -2260,26 +2455,29 @@ const ACT={
   setPrio:el=>{if(ui.pick&&ui.pick.startsWith('p:')){ui.pick=null;render();}const t=findT(A(el).pid,A(el).id);if(!t||tPr(t)===A(el).v)return;change(A(el).pid,()=>{t.priority=A(el).v;t.modifiedAt=nowIso();});},
   setCat:el=>{const t=findT(A(el).pid,A(el).id);if(!t||tCat(t)===A(el).v)return;/* exakt: altes 'general' -> 'General' darf umschreiben */change(A(el).pid,()=>{t.category=A(el).v;t.modifiedAt=nowIso();});},
   toggleFocus:el=>{const pid=A(el).pid,t=findT(pid,A(el).id);if(!t)return;const on=focusOf(S.data[pid])?.id!==t.id;change(pid,d=>setFocus(d,t,on));},
-  setStepStatus:el=>{const s=findS(A(el).pid,A(el).id,A(el).sid);ui.pick=null;if(!s||(s.status||'open')===A(el).v){render();return;}
-    if(A(el).v==='failed'){openDialog({type:'fail',kind:'step',pid:A(el).pid,id:A(el).id,sid:A(el).sid,label:s.text,reason:''});ui.focusSel='#flr';return;}
+  setStepStatus:el=>{const s=findS(A(el).pid,A(el).id,A(el).sid);ui.pick=null;if(!s||rawSt(s)===A(el).v){render();return;}
+    if(A(el).v==='failed'||A(el).v==='blocked'){openDialog({type:'fail',st:A(el).v,kind:'step',pid:A(el).pid,id:A(el).id,sid:A(el).sid,label:s.text,reason:''});ui.focusSel='#flr';return;}
     change(A(el).pid,d=>{setStepSt(s,A(el).v);d.todos.find(x=>x.id===A(el).id).modifiedAt=nowIso();});},
   doFail:()=>{
     const g=ui.dialog;if(!g||g.type!=='fail')return;ui.dialog=null;
     if(g.kind==='todo'&&g.st==='blocked'){const t=findT(g.pid,g.id);if(!t){render();return;}change(g.pid,()=>setTodoStatus(t,'blocked',g.reason));return;} // bleibt in seiner Liste, der Grund steht in der Zeile
     if(g.kind==='todo'){const t=findT(g.pid,g.id);if(!t){render();return;}change(g.pid,()=>setTodoStatus(t,'failed',g.reason));toast('Failed: “'+snip(t.text,60)+'” — now under Closed in '+(projById(g.pid)?.name||'its project')+'. '+undoHint());}
+    else if(g.st==='blocked'){const s=findS(g.pid,g.id,g.sid);if(!s){render();return;}change(g.pid,d=>{setStepSt(s,'blocked',g.reason);d.todos.find(x=>x.id===g.id).modifiedAt=nowIso();});}
     else{const s=findS(g.pid,g.id,g.sid);if(!s){render();return;}change(g.pid,d=>{setStepSt(s,'failed',g.reason);d.todos.find(x=>x.id===g.id).modifiedAt=nowIso();});}
   },
-  toggleStepFocus:el=>{const a=A(el),t=findT(a.pid,a.id),s=findS(a.pid,a.id,a.sid);if(!t||!s)return;const was=!!s.focus;change(a.pid,()=>{(t.subtasks||[]).forEach(x=>{if(x.focus)x.focus=false;});s.focus=!was;t.modifiedAt=nowIso();});},
+  toggleElTag:el=>{const a=A(el),e=findEl(a.pid,a.id);if(!e)return;const tag=a.v;change(a.pid,()=>{const cur=Array.isArray(e.tags)?e.tags:[];e.tags=cur.includes(tag)?cur.filter(x=>x!==tag):[...cur,tag];e.modifiedAt=nowIso();});},
+  editSec:el=>startEdit(A(el).key,A(el).title||''),
+  toggleStepFocus:el=>{const a=A(el),t=findT(a.pid,a.id),s=findS(a.pid,a.id,a.sid);if(!t||!s)return;const was=!!s.focus;change(a.pid,()=>{const now=nowIso();(t.subtasks||[]).forEach(x=>{if(x.focus){x.focus=false;x.modifiedAt=now;}});s.focus=!was;s.modifiedAt=now;t.modifiedAt=now;});},
   clearDue:el=>{const t=findT(A(el).pid,A(el).id);if(t)change(A(el).pid,()=>{t.dueDate=null;delete t.dueWarnDays;t.modifiedAt=nowIso();});},
-  clearDueStep:el=>{const a=A(el),s=findS(a.pid,a.id,a.sid);if(s)change(a.pid,d=>{s.dueDate=null;delete s.dueWarnDays;d.todos.find(x=>x.id===a.id).modifiedAt=nowIso();});},
+  clearDueStep:el=>{const a=A(el),s=findS(a.pid,a.id,a.sid);if(s)change(a.pid,d=>{const now=nowIso();s.dueDate=null;delete s.dueWarnDays;s.modifiedAt=now;d.todos.find(x=>x.id===a.id).modifiedAt=now;});},
   setWarn:el=>setWarn(A(el),A(el).v),
   pickEl:el=>openDialog({type:'pick',pid:A(el).pid,target:{id:A(el).id},q:''}),
   pickElStep:el=>openDialog({type:'pick',pid:A(el).pid,target:{id:A(el).id,sid:A(el).sid},q:''}),
   unlink:el=>{const t=findT(A(el).pid,A(el).id);if(t)change(A(el).pid,()=>{t.elementId=null;t.modifiedAt=nowIso();});},
-  unlinkStep:el=>{const a=A(el),s=findS(a.pid,a.id,a.sid);if(s)change(a.pid,d=>{s.elementId=null;d.todos.find(x=>x.id===a.id).modifiedAt=nowIso();});},
-  pickItem:el=>{const d=ui.dialog;ui.dialog=null;const tg=d.target;if(tg.sid){const s=findS(d.pid,tg.id,tg.sid);if(s)change(d.pid,dd=>{s.elementId=A(el).id;dd.todos.find(x=>x.id===tg.id).modifiedAt=nowIso();});}else{const t=findT(d.pid,tg.id);if(t)change(d.pid,()=>{t.elementId=A(el).id;t.modifiedAt=nowIso();});}},
-  // Archivieren statt Loeschen: Task (mit allen Schritten, wie sie sind), Schritt, Idee
-  archiveAsk:el=>{const a=A(el);const x=a.kind==='cal'?findCalEv('own',a.id):a.kind==='todo'?findT(a.pid,a.id):a.kind==='step'?findS(a.pid,a.id,a.sid):S.data[a.pid]?.ideas.find(i=>i.id===a.id);if(!x)return;openDialog({type:'archive',kind:a.kind,pid:a.pid,id:a.id,sid:a.sid,label:a.kind==='idea'||a.kind==='cal'?x.title:x.text,reason:''});ui.focusSel='#arr';},
+  unlinkStep:el=>{const a=A(el),s=findS(a.pid,a.id,a.sid);if(s)change(a.pid,d=>{const now=nowIso();s.elementId=null;s.modifiedAt=now;d.todos.find(x=>x.id===a.id).modifiedAt=now;});},
+  pickItem:el=>{const d=ui.dialog;ui.dialog=null;const tg=d.target;if(tg.sid){const s=findS(d.pid,tg.id,tg.sid);if(s)change(d.pid,dd=>{const now=nowIso();s.elementId=A(el).id;s.modifiedAt=now;dd.todos.find(x=>x.id===tg.id).modifiedAt=now;});}else{const t=findT(d.pid,tg.id);if(t)change(d.pid,()=>{t.elementId=A(el).id;t.modifiedAt=nowIso();});}},
+  // Archivieren statt Loeschen: Task (mit allen Schritten, wie sie sind), Schritt, Idee, Element, Kalendereintrag
+  archiveAsk:el=>{const a=A(el);const x=a.kind==='cal'?findCalEv('own',a.id):a.kind==='el'?findEl(a.pid,a.id):a.kind==='todo'?findT(a.pid,a.id):a.kind==='step'?findS(a.pid,a.id,a.sid):S.data[a.pid]?.ideas.find(i=>i.id===a.id);if(!x)return;openDialog({type:'archive',kind:a.kind,pid:a.pid,id:a.id,sid:a.sid,label:a.kind==='el'?x.label:a.kind==='idea'||a.kind==='cal'?x.title:x.text,reason:''});ui.focusSel='#arr';},
   doArchive:()=>{const g=ui.dialog;if(!g||g.type!=='archive')return;ui.dialog=null;ui.edit=null;archiveItem(g.kind,g.pid,g.id,g.sid,true,g.reason);},
   restore:el=>{const a=A(el);archiveItem(a.kind,a.pid,a.id,a.sid,false);},
   startAdd:el=>{ui.adding=ui.adding===A(el).v?null:A(el).v;ui.focusSel='.add-in';render();},
@@ -2317,8 +2515,8 @@ const ACT={
     const sd=String(g.sd||''),loc=String(g.location||'').trim(),desc=String(g.description||'').replace(/\s+$/,'');
     if(!/^\d{4}-\d{2}-\d{2}$/.test(sd))return bad('Pick a day.','#cnsd');
     let ed=/^\d{4}-\d{2}-\d{2}$/.test(String(g.ed||''))?g.ed:sd;if(ed<sd)ed=sd;
-    // Wer die Uhrzeit lieber in den Titel tippt ("14:00 Seminar", "14:00-15:30 Seminar"), bekommt sie auch — nur wenn die Zeitfelder leer sind
-    if(!st&&!et){const m=title.match(/^(\d{1,2})[:.](\d{2})(?:\s*[-–]\s*(\d{1,2})[:.](\d{2}))?\s+(\S.*)$/);
+    // Wer die Uhrzeit lieber in den Titel tippt ("14:00 Seminar", "14:00-15:30 Seminar"), bekommt sie auch — nur mit Doppelpunkt und wenn die Zeitfelder leer sind
+    if(!st&&!et){const m=title.match(/^(\d{1,2}):(\d{2})(?:\s*[-–]\s*(\d{1,2}):(\d{2}))?\s+(\S.*)$/);
       if(m&&+m[1]<24&&+m[2]<60&&(m[3]===undefined||(+m[3]<24&&+m[4]<60))){st=m[1].padStart(2,'0')+':'+m[2];if(m[3]!==undefined)et=m[3].padStart(2,'0')+':'+m[4];title=m[5].trim();}}
     if(!title)return bad('Give the entry a title.','#cnt');
     if(!st&&et)return bad('Set a start time too — or clear the end time for an all-day entry.','#cnst');
@@ -2388,7 +2586,7 @@ const ACT={
   // Sync
   openSync:()=>{openDialog({type:'sync',token:''});if(!ghToken)ui.focusSel='#tok';},
   connect:async()=>{const d=ui.dialog,tok=String(d.token||'').trim();if(!tok){d.msg='Paste the token first.';render();return;}d.busy=true;d.msg='';render();try{await connect(tok);ui.dialog=null;render();toast('Connected — your data is live.');}catch(e){d.busy=false;d.msg=e.message;render();}},
-  syncNow:async()=>{ui.dialog=null;_pausedUntil=0;if(SY.state==='error'){SY.state='idle';SY.msg='';SY.fail=1;}/* fail=1: scheitert auch dieser Versuch, steht sofort "Not live" da */render();if(PENDING.length)await push();else{_commitsEtag=null;await poll(true);}},
+  syncNow:async()=>{ui.dialog=null;_pausedUntil=0;if(SY.state==='error'){SY.state='idle';SY.msg='';SY.fail=1;}/* fail=1: scheitert auch dieser Versuch, steht sofort "Not live" da */render();if(PENDING.length||REPAIR)await push();else{_commitsEtag=null;await poll(true);}},
   disconnect:async()=>{if(!await confirmAsk('Disconnect GitHub?','This browser stops syncing. Your data stays on GitHub.','Disconnect'))return;ui.dialog=null;disconnect();},
   // Feedback -> GitHub-Issue
   feedback:()=>{const tok=localStorage.getItem(FB_TOKEN_KEY)||'';openDialog({type:'feedback',title:'',desc:'',token:tok,showTok:!tok});ui.focusSel='#fbt';},
@@ -2428,8 +2626,9 @@ const ACT={
 function archiveItem(kind,pid,id,sid,on,reason){
   const now=nowIso();
   if(kind==='todo'){const t=findT(pid,id);if(!t||isArch(t)===on)return;change(pid,d=>{setArchived(t,on,reason);if(on&&(t.focus||t.northStar))setFocus(d,t,false);t.modifiedAt=now;});if(on&&ui.drawer&&ui.drawer.id===id)ui.drawer=null;}
-  else if(kind==='step'){const t=findT(pid,id),s=findS(pid,id,sid);if(!t||!s||isArch(s)===on)return;change(pid,()=>{setArchived(s,on,reason);if(on)s.focus=false;t.modifiedAt=now;});if(on&&ui.drawer&&ui.drawer.sid===sid)ui.drawer={type:'todo',pid,id};}
+  else if(kind==='step'){const t=findT(pid,id),s=findS(pid,id,sid);if(!t||!s||isArch(s)===on)return;change(pid,()=>{setArchived(s,on,reason);if(on)s.focus=false;s.modifiedAt=now;t.modifiedAt=now;});if(on&&ui.drawer&&ui.drawer.sid===sid)ui.drawer={type:'todo',pid,id};}
   else if(kind==='idea'){const i=S.data[pid]?.ideas.find(x=>x.id===id);if(!i||isArch(i)===on)return;change(pid,()=>{setArchived(i,on,reason);i.modifiedAt=now;});if(on&&ui.drawer&&ui.drawer.id===id)ui.drawer=null;}
+  else if(kind==='el'){const e=findEl(pid,id);if(!e||isArch(e)===on)return;change(pid,()=>{setArchived(e,on,reason);e.modifiedAt=now;});if(on&&ui.drawer&&ui.drawer.type==='element'&&ui.drawer.id===id)ui.drawer=null;}
   else if(kind==='cal'){const ev=findCalEv('own',id);if(!ev||isArch(ev)===on)return;changeCal(()=>{setArchived(ev,on,reason);ev.modifiedAt=now;});if(on&&ui.drawer&&ui.drawer.type==='cal'&&ui.drawer.id===id)ui.drawer=null;
     render();toast(on?'Archived — “archived” at the top of the calendar keeps it. '+undoHint():'Restored. '+undoHint());return;}
   render();toast(on?'Archived — ⋯ → Archived items keeps it. '+undoHint():'Restored. '+undoHint());
@@ -2439,14 +2638,14 @@ function handleAdd(inp){
   const a=inp.dataset,now=nowIso();inp.value='';
   if(a.add==='todo'){const d=S.data[a.pid];change(a.pid,dd=>{dd.todos.push({id:_uid('t'),text,notes:'',status:'open',category:a.cat,order:d.todos.length,subtasks:[],priority:'low',focus:false,dueDate:null,elementId:null,blockedBy:null,completedAt:null,createdAt:now,modifiedAt:now});});}
   else if(a.add==='idea')change(a.pid,dd=>{dd.ideas.push({id:_uid('idea'),title:text,desc:'',elementId:null,createdAt:now});});
-  else if(a.add==='step'){const t=findT(a.pid,a.id);if(t)change(a.pid,()=>{if(!Array.isArray(t.subtasks))t.subtasks=[];t.subtasks.push({id:_uid('st'),text,notes:'',status:'open',focus:false,dueDate:null,elementId:null});t.modifiedAt=now;});}
+  else if(a.add==='step'){const t=findT(a.pid,a.id);if(t)change(a.pid,()=>{if(!Array.isArray(t.subtasks))t.subtasks=[];t.subtasks.push({id:_uid('st'),text,notes:'',status:'open',focus:false,dueDate:null,elementId:null,completedAt:null,createdAt:now,modifiedAt:now});t.modifiedAt=now;});}
 }
 
 // ════════════════════════════════════════════════════════════════════════════
 // 12. EREIGNISSE
 // ════════════════════════════════════════════════════════════════════════════
 // scroll steigt nicht auf — deshalb in der Capture-Phase am Dokument, das Band wird bei jedem Zeichnen gemorpht statt neu verdrahtet
-document.addEventListener('scroll',ev=>{if(ui.pick&&popOn())closePick(); // die Liste haengt an der Lage des Kaestchens — wandert die Zeile, schliesst sie
+document.addEventListener('scroll',ev=>{if(!_autoSz&&ui.pick&&popOn())closePick(); // die Liste haengt an der Lage des Kaestchens — wandert die Zeile, schliesst sie (nicht beim eigenen Autosize)
   const g=ev.target;if(g&&g.classList&&g.classList.contains('cal-g'))calScroll(g);},true);
 document.addEventListener('click',ev=>{
   const el=ev.target.closest('[data-act]');
@@ -2463,9 +2662,10 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('input',ev=>{
   const t=ev.target,k=t.dataset&&t.dataset.in;
-  if(t.hasAttribute&&t.hasAttribute('data-auto'))autosize(t);
-  if(k==='q'){ui.q=t.value;render();}
+  if(t.hasAttribute&&t.hasAttribute('data-auto'))autosize(t,true);
+  if(k==='q'){ui.q=t.value;ui.drHit=0;render();}
   else if(k==='draft'){if(ui.edit)ui.edit.value=t.value;}
+  else if(k==='draftTitle'){if(ui.edit)ui.edit.title=t.value;}
   else if(k==='dlg'&&ui.dialog){
     const d=ui.dialog,n=t.dataset.name;
     // Neuer Kalendereintrag: der letzte Tag laeuft mit dem ersten mit, solange er ihm gleicht oder davor laege
@@ -2477,14 +2677,16 @@ document.addEventListener('input',ev=>{
 document.addEventListener('change',ev=>{
   const t=ev.target,k=t.dataset&&t.dataset.in,a=t.dataset||{};
   if(k==='title')commitTitle(a.key,t.value);
-  else if(k==='due'){const x=findT(a.pid,a.id);const v=t.value||null;if(x&&(x.dueDate||null)!==v)change(a.pid,()=>{x.dueDate=v;x.modifiedAt=nowIso();});}
+  else if(k==='due'){const x=findT(a.pid,a.id);const v=t.value||null;if(x&&(x.dueDate||null)!==v)change(a.pid,()=>{x.dueDate=v;if(!v)delete x.dueWarnDays;x.modifiedAt=nowIso();});}
   else if(k==='warn')setWarn(a,t.value);
   else if(k==='calf')calSetWhen(a.id,a.f,t.value);
-  else if(k==='dueStep'){const s=findS(a.pid,a.id,a.sid);const v=t.value||null;if(s&&(s.dueDate||null)!==v)change(a.pid,d=>{s.dueDate=v;d.todos.find(x=>x.id===a.id).modifiedAt=nowIso();});}
+  else if(k==='elStatus'){const e=findEl(a.pid,a.id),v=t.value;if(e&&v&&e.status!==v)change(a.pid,()=>{const now=nowIso();e.status=v;if(v==='done')e.completedAt=e.completedAt||now;else e.completedAt=null;e.modifiedAt=now;});}
+  else if(k==='elNode'){const e=findEl(a.pid,a.id),v=t.value;if(e&&v&&e.nodeId!==v)change(a.pid,()=>{e.nodeId=v;e.modifiedAt=nowIso();});}
+  else if(k==='dueStep'){const s=findS(a.pid,a.id,a.sid);const v=t.value||null;if(s&&(s.dueDate||null)!==v)change(a.pid,d=>{const now=nowIso();s.dueDate=v;if(!v)delete s.dueWarnDays;s.modifiedAt=now;d.todos.find(x=>x.id===a.id).modifiedAt=now;});}
 });
 document.addEventListener('keydown',ev=>{
   const t=ev.target,k=t.dataset&&t.dataset.in,mod=ev.ctrlKey||ev.metaKey;
-  if(k==='draft'){if(mod&&ev.key==='Enter'){ev.preventDefault();commitDraft();}else if(ev.key==='Escape'&&ui.edit&&ui.edit.value===ui.edit.orig){ev.preventDefault();ui.edit=null;render();}return;}
+  if(k==='draft'||k==='draftTitle'){if(mod&&ev.key==='Enter'){ev.preventDefault();commitDraft();}else if(ev.key==='Escape'&&ui.edit&&ui.edit.value===ui.edit.orig&&(ui.edit.title===undefined||ui.edit.title===ui.edit.origTitle)){ev.preventDefault();ui.edit=null;render();}return;}
   if(k==='title'){if(ev.key==='Enter'){ev.preventDefault();t.blur();}else if(ev.key==='Escape'){ev.preventDefault();const x=_f(t.dataset.key);t.value=x?String(x.f.get(x.args)||''):t.value;t.blur();}return;}
   if(t.dataset&&t.dataset.add){if(ev.key==='Enter'){ev.preventDefault();handleAdd(t);}else if(ev.key==='Escape'){ui.adding=null;t.blur();render();}return;}
   if(ui.dialog){
@@ -2538,9 +2740,20 @@ document.addEventListener('dblclick',ev=>{const sp=ev.target.closest&&ev.target.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll(true);});
 window.addEventListener('focus',()=>poll(true));
 window.addEventListener('resize',()=>{if(ui.pick&&popOn())closePick();});
-window.addEventListener('beforeunload',()=>{commitDraft();});
-// Andere offene Kopie (z.B. overview.html) hat lokal Daten geaendert -> neu einlesen
-window.addEventListener('storage',ev=>{if(ev.key&&ev.key.startsWith('rg_')&&!/^rg_(gh_|lastSync|view|panel|helpSeen|active_project|hideDone)/.test(ev.key)){loadLocal();validateSel();render();}});
+window.addEventListener('beforeunload',ev=>{
+  const ae=document.activeElement;if(ae&&ae.dataset&&ae.dataset.in==='title')commitTitle(ae.dataset.key,ae.value);
+  commitDraft();
+  if((ghToken&&(PENDING.length||_inflight||REPAIR))||_idbBusy){ev.preventDefault();ev.returnValue='';}
+});
+// Andere offene Kopie (z.B. zweiter Tab) hat lokal Daten, ausstehende Aenderungen oder Revision geaendert -> synchron halten
+window.addEventListener('storage',ev=>{
+  if(!ev.key)return;
+  if(ev.key==='rg3_pending'){PENDING=lsGet('rg3_pending',[]);BASE=null;render();return;}
+  if(ev.key==='rg3_rev'){REV=localStorage.getItem('rg3_rev')||null;BASE=null;_commitsEtag=null;return;}
+  if(ev.key==='rg3_repair'){REPAIR=localStorage.getItem('rg3_repair')||null;return;}
+  if(ev.key==='rg3_db_at'){BASE=null;_commitsEtag=null;_idbGet('doc').then(snap=>{if(snap&&_applySnap(snap)){validateSel();render();}});return;}
+  if(ev.key.startsWith('rg_')&&!/^rg_(gh_|lastSync|view|panel|helpSeen|active_project|hideDone)/.test(ev.key)){BASE=null;_commitsEtag=null;loadLocal();validateSel();render();}
+});
 
 // ════════════════════════════════════════════════════════════════════════════
 // 13. START
@@ -2548,6 +2761,7 @@ window.addEventListener('storage',ev=>{if(ev.key&&ev.key.startsWith('rg_')&&!/^r
 loadLocal();
 _mounted=true;
 renderNow();
+_idbInit();
 setInterval(()=>poll(false),T.poll);
 // Installierbarkeit: Browser verlangen dafuer ein registriertes Hintergrundskript. Es speichert nichts zwischen — jede Anfrage geht ans Netz.
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('researchgraph-service-worker.js').catch(()=>{});

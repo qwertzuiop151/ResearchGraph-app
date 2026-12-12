@@ -72,8 +72,9 @@ const STEP=8000; // Obergrenze je Protokollaufruf; ein haengender Schritt bricht
     // ── Start in Handygroesse mit den echten Daten ──
     await metrics(360,740,true);
     await load(APP);
-    await ev(`(()=>{localStorage.clear();localStorage.setItem('rg3_theme','light');writeLocal(${doc});return 1;})()`); // helles Thema als fester Ausgangspunkt
+    await ev(`(async()=>{localStorage.clear();localStorage.setItem('rg3_theme','light');writeLocal(${doc});if(window.flushLocal)await flushLocal();return 1;})()`); // helles Thema als fester Ausgangspunkt
     await load(APP);
+    await waitFor('visibleProjects().length>0','projects hydrated from offline store');
     ok(await ev('document.documentElement.hasAttribute("data-phone")'),'phone layout is on at 360 px');
     ok(await ev('matchMedia("(pointer:coarse)").matches'),'emulation reports a coarse pointer');
     const nProj=await ev('visibleProjects().length');
@@ -297,13 +298,13 @@ const STEP=8000; // Obergrenze je Protokollaufruf; ein haengender Schritt bricht
       // Handy, gleiche Daten: wie viele Task-Zeilen stehen ganz auf dem ersten Bildschirm — frueherer Stand gegen diesen
       await metrics(360,740,true);
       const rowsOn=async file=>{await load(file);return ev(`(()=>{ui.page='tasks';ui.q='';ui.drawer=null;ui.dialog=null;ui.menu=null;renderNow();const sc=document.querySelector('.one-b>div').getBoundingClientRect();return [...document.querySelectorAll('.one .t:not(.cl)')].filter(t=>{const r=t.getBoundingClientRect();return r.top>=sc.top&&r.bottom<=sc.bottom;}).length;})()`);};
-      await ev(`(()=>{localStorage.clear();writeLocal(${doc});return 1;})()`);
+      await ev(`(async()=>{localStorage.clear();writeLocal(${doc});if(window.flushLocal)await flushLocal();return 1;})()`);
       const r0=await rowsOn(OLD),r1=await rowsOn(APP);
       ok(r1>=r0,'no fewer whole task rows on the first phone screen than before ('+r0+' → '+r1+')');console.log('  whole task rows on the first screen at 360x740: '+r0+' before, '+r1+' now');
       await metrics(1600,900,false);
       const grab=async file=>{await load(file);const o={};for(const mode of['all','one'])for(const page of['tasks','board','journal','calendar']){
         o[mode+'/'+page]=await ev(`(()=>{ui.mode=${JSON.stringify(mode)};ui.page=${JSON.stringify(page)};ui.q='';ui.drawer=null;ui.dialog=null;ui.menu=null;ui.toast=null;renderNow();return document.getElementById('app').innerHTML;})()`);}return o;};
-      await ev(`(()=>{localStorage.clear();writeLocal(${doc});return 1;})()`);
+      await ev(`(async()=>{localStorage.clear();writeLocal(${doc});if(window.flushLocal)await flushLocal();return 1;})()`);
       const a=await grab(OLD),b=await grab(APP);
       for(const k of Object.keys(a))ok(a[k]===b[k],'desktop '+k+' renders as before'+(a[k]===b[k]?'':' (differs at '+[...a[k]].findIndex((c,i)=>c!==b[k][i])+': …'+b[k].slice(Math.max(0,[...a[k]].findIndex((c,i)=>c!==b[k][i])-60),[...a[k]].findIndex((c,i)=>c!==b[k][i])+80)+'…)'));
     }

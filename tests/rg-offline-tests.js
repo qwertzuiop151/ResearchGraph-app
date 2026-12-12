@@ -105,7 +105,7 @@ const NC=snap.projects.filter(p=>!p.archived&&!p.frozen).length;
   const t0=snap.projects[0].todos.find(t=>t.status!=='done'&&!t.archived&&(t.subtasks||[]).some(s=>s.status!=='done'&&!s.archived));
   const s0=t0.subtasks.find(s=>s.status!=='done'&&!s.archived);
   click(env,box(s0.id));await tick();
-  ok(env.doc.querySelectorAll('.stpop').length===1&&env.doc.querySelectorAll('.stpop [data-act="setStepStatus"]').length===4,'clicking the box opens the status choice beside the step (open / in progress / done / failed)');
+  ok(env.doc.querySelectorAll('.stpop').length===1&&env.doc.querySelectorAll('.stpop [data-act="setStepStatus"]').length===5,'clicking the box opens the status choice beside the step (open / in progress / blocked / done / failed)');
   ok(!env.doc.querySelector('.stpick'),'nothing is inserted under the row');
   ok(env.doc.querySelectorAll('.stpop button.on').length===1&&env.doc.querySelector('.stpop button.on').dataset.v===(s0.status||'open'),'the current status is marked in the choice');
   {// jsdom hat kein Layout: Kaestchen und Liste bekommen fuer diese Pruefung eine Lage mitten im Fenster
@@ -123,7 +123,8 @@ const NC=snap.projects.filter(p=>!p.archived&&!p.frozen).length;
   let remote=gh.doc();
   const rs=remote.projects[0].todos.find(t=>t.id===t0.id).subtasks.find(s=>s.id===s0.id);
   ok(rs.status===({open:'in_progress',in_progress:'done'}[s0.status||'open']),'remote has the new step status');
-  const exp=JSON.parse(snapText);const es=exp.projects[0].todos.find(t=>t.id===t0.id);es.subtasks.find(s=>s.id===s0.id).status=rs.status;es.modifiedAt=remote.projects[0].todos.find(t=>t.id===t0.id).modifiedAt;
+  ok(!!rs.modifiedAt&&(rs.status!=='done'||!!rs.completedAt),'ticked step carries modifiedAt (and completedAt when done)');
+  const exp=JSON.parse(snapText);const es=exp.projects[0].todos.find(t=>t.id===t0.id);const exs=es.subtasks.find(s=>s.id===s0.id);exs.status=rs.status;if('completedAt' in rs)exs.completedAt=rs.completedAt;exs.modifiedAt=rs.modifiedAt;es.modifiedAt=remote.projects[0].todos.find(t=>t.id===t0.id).modifiedAt;
   ok(JSON.stringify(remote.projects)===JSON.stringify(exp.projects),'everything else on GitHub is unchanged');
   ok(await until(()=>env.doc.querySelector('.sync').textContent.includes('Live')),'status shows Live again');
 
@@ -1139,6 +1140,170 @@ const NC=snap.projects.filter(p=>!p.archived&&!p.frozen).length;
     ok(!env.doc.querySelector('.drawer'),'Back closes the details');
    }
    ok(env.errors.length===0,'no errors: '+env.errors.slice(0,3).join('\n'));
+   env.w.close();
+  }
+
+  // ── 25. Subtask timestamps, focus auto-clear, drawer search, calendar/due/journal edge cases & sync hardening ──
+  console.log('25. timestamps, focus clear, search highlights, edge cases, sync hardening');
+  {const gh=makeGitHub(snapText);
+   const env=boot(gh,{timing:{cap:1000,wcap:1000,wcapH:100000},seed:ls=>seed(ls,{projects:[]},{rg_gh_token:'tok25',rg_gh_user:'tester',rg_gh_gist:'G'})});
+   ok(await until(()=>env.w.eval('S.projects.length')>0),'loaded');
+   const p0=snap.projects[0],P0id=p0.id;
+   const tOpen=p0.todos.find(t=>!t.archived&&t.status!=='done'&&t.status!=='failed');
+
+   // 25a. Subtask timestamps: create -> done -> reopen + Calendar display
+   env.w.eval(`openDrawer({type:'todo',pid:${JSON.stringify(P0id)},id:${JSON.stringify(tOpen.id)}})`);await tick();
+   const addS=env.doc.querySelector('.drawer [data-add="step"]');
+   typeIn(env,addS,'STAMPED BENCH STEP');key(env,addS,'Enter');await tick();
+   const newStep=env.w.eval(`S.data[${JSON.stringify(P0id)}].todos.find(t=>t.id===${JSON.stringify(tOpen.id)}).subtasks.find(s=>s.text==='STAMPED BENCH STEP')`);
+   ok(!!newStep&&!!newStep.createdAt&&!!newStep.modifiedAt&&newStep.completedAt===null,'new step starts with createdAt, modifiedAt, completedAt:null');
+   env.w.eval(`ACT.setStepStatus({dataset:{pid:${JSON.stringify(P0id)},id:${JSON.stringify(tOpen.id)},sid:${JSON.stringify(newStep.id)},v:'done'}})`);await tick();
+   const doneStep=env.w.eval(`findS(${JSON.stringify(P0id)},${JSON.stringify(tOpen.id)},${JSON.stringify(newStep.id)})`);
+   ok(doneStep.status==='done'&&!!doneStep.completedAt&&!!doneStep.modifiedAt,'marking step done sets completedAt and modifiedAt');
+   ok(!!env.doc.querySelector(`.drawer [data-k="ds-${newStep.id}"] .when`),'Task drawer shows completion date badge on done step');
+   const today=env.w.eval('todayStr()');
+   ok(env.w.eval(`calEntries(${JSON.stringify(today)},${JSON.stringify(today)}).some(e=>e.k==='done'&&e.s&&e.s.id===${JSON.stringify(newStep.id)})`),'Calendar lists done step on its completion day');
+   env.w.eval(`openDrawer({type:'step',pid:${JSON.stringify(P0id)},id:${JSON.stringify(tOpen.id)},sid:${JSON.stringify(newStep.id)}})`);await tick();
+   const stStamp=env.doc.querySelector('.drawer .stamp')?.textContent||'';
+   ok(/Created .*20\d\d/.test(stStamp)&&/Done .*20\d\d/.test(stStamp)&&/Changed .*20\d\d/.test(stStamp),'Step drawer prints Created, Done, and Changed with year: '+stStamp);
+   env.w.eval(`ACT.setStepStatus({dataset:{pid:${JSON.stringify(P0id)},id:${JSON.stringify(tOpen.id)},sid:${JSON.stringify(newStep.id)},v:'in_progress'}})`);await tick();
+   ok(env.w.eval(`findS(${JSON.stringify(P0id)},${JSON.stringify(tOpen.id)},${JSON.stringify(newStep.id)}).completedAt`)===null,'reopening step clears completedAt');
+
+   // 25b. Focus auto-clear on done/failed
+   env.w.eval(`ACT.toggleFocus({dataset:{pid:${JSON.stringify(P0id)},id:${JSON.stringify(tOpen.id)}}})`);await tick();
+   env.w.eval(`ACT.toggleStepFocus({dataset:{pid:${JSON.stringify(P0id)},id:${JSON.stringify(tOpen.id)},sid:${JSON.stringify(newStep.id)}}})`);await tick();
+   ok(env.w.eval(`!!findT(${JSON.stringify(P0id)},${JSON.stringify(tOpen.id)}).focus&&!!findS(${JSON.stringify(P0id)},${JSON.stringify(tOpen.id)},${JSON.stringify(newStep.id)}).focus`),'task and step focused');
+   env.w.eval(`ACT.setStatus({dataset:{pid:${JSON.stringify(P0id)},id:${JSON.stringify(tOpen.id)},v:'done'}})`);await tick();
+   ok(env.w.eval(`!findT(${JSON.stringify(P0id)},${JSON.stringify(tOpen.id)}).focus&&!findT(${JSON.stringify(P0id)},${JSON.stringify(tOpen.id)}).northStar&&!findS(${JSON.stringify(P0id)},${JSON.stringify(tOpen.id)},${JSON.stringify(newStep.id)}).focus`),'marking focus task done clears task focus, northStar, and step focus');
+   env.w.eval(`ACT.setStatus({dataset:{pid:${JSON.stringify(P0id)},id:${JSON.stringify(tOpen.id)},v:'open'}})`);await tick();
+
+   // 25c. Search highlights inside drawers, element log auto-expand, task notes snippet, linked element match, desktop One-project tab counts
+   const elWithLog=p0.elements.find(e=>!e.archived&&(e.log||[]).length>11);
+   if(elWithLog){
+     const oldEntry=elWithLog.log[0];
+     const tok=(oldEntry.msg||'').match(/[A-Za-z0-9_-]{6,}/)?.[0];
+     if(tok){
+       env.w.eval(`ui.q=${JSON.stringify(tok)};openDrawer({type:'element',pid:${JSON.stringify(P0id)},id:${JSON.stringify(elWithLog.id)}})`);await tick();
+       ok(env.doc.querySelectorAll('.drawer mark').length>=1,'element drawer highlights search term in activity log');
+       ok(env.doc.querySelectorAll('.drawer .logi').length===elWithLog.log.length,'element drawer auto-expands activity log past 10 when an older entry matches');
+     }
+   }
+   env.w.eval(`change(${JSON.stringify(P0id)},()=>{findT(${JSON.stringify(P0id)},${JSON.stringify(tOpen.id)}).notes='HIDDEN_NOTE_TOKEN_7741';});ui.q='HIDDEN_NOTE_TOKEN_7741';ui.drawer=null;ui.page='tasks';ui.mode='one';ui.one=${JSON.stringify(P0id)};render();`);await tick();
+   ok(env.doc.querySelector('.sl.sn mark')?.textContent==='HIDDEN_NOTE_TOKEN_7741','hidden note match shows highlighted snippet in task row');
+   ok(env.doc.querySelectorAll('.top .tabs .hc').length>=1,'desktop One-project tabs show per-project hit counts');
+   const elLinked=p0.elements.find(e=>!e.archived&&e.label);
+   if(elLinked){
+     env.w.eval(`change(${JSON.stringify(P0id)},()=>{findT(${JSON.stringify(P0id)},${JSON.stringify(tOpen.id)}).elementId=${JSON.stringify(elLinked.id)};});ui.q=${JSON.stringify(elLinked.label)};render();`);await tick();
+     ok(env.w.eval(`todoHit(findT(${JSON.stringify(P0id)},${JSON.stringify(tOpen.id)}),S.data[${JSON.stringify(P0id)}])`),'todoHit matches task by linked element label');
+   }
+   env.w.eval(`ui.q='';ui.mode='all';render();`);await tick();
+
+   // 25d. Calendar decimal volume ("1.50 mL buffer prep"), dueWarnDays clear, empty journal message
+   env.w.eval(`openDialog({type:'calnew',title:'1.50 mL buffer prep',sd:${JSON.stringify(today)},st:'',ed:${JSON.stringify(today)},et:'',location:'',description:''});ACT.calSave();`);await tick();
+   const decEv=env.w.eval(`(S.calendar&&S.calendar.events||[]).find(e=>e.title==='1.50 mL buffer prep')`);
+   ok(!!decEv&&decEv.allDay===true,'calendar save does not treat "1.50 mL" as 01:50 time');
+   env.w.eval(`change(${JSON.stringify(P0id)},()=>{const t=findT(${JSON.stringify(P0id)},${JSON.stringify(tOpen.id)});t.dueDate='2027-01-10';t.dueWarnDays=14;});openDrawer({type:'todo',pid:${JSON.stringify(P0id)},id:${JSON.stringify(tOpen.id)}})`);await tick();
+   const dueIn=env.doc.querySelector('.drawer input[data-in="due"]');
+   dueIn.value='';dueIn.dispatchEvent(new env.w.Event('change',{bubbles:true}));await tick();
+   ok(env.w.eval(`const t=findT(${JSON.stringify(P0id)},${JSON.stringify(tOpen.id)});t.dueDate===null&&!('dueWarnDays' in t)`),'clearing due date via date picker removes dueWarnDays');
+   ok(env.w.eval(`journalBody({id:'__empty',name:'Empty',color:'#505050'},{journal:[]}).includes('No entries.')`),'empty project journal renders "No entries."');
+
+   // 25e. Sync hardening: persistent conflict repair (rg3_repair) survives a 502 during repair fetch!
+   ok(await until(()=>env.w.eval('PENDING.length===0&&!_inflight'),5000),'queue drained before repair test');
+   let failRepairOnce=true;
+   const origFetch=env.w.fetch;
+   env.w.fetch=async function(url,opts){
+     if(failRepairOnce&&/\/gists\/G\/r\d+$/.test(String(url))){
+       failRepairOnce=false;
+       return {ok:false,status:502,statusText:'Bad Gateway',headers:{get:()=>null},json:async()=>({}),text:async()=>'bad gateway'};
+     }
+     return origFetch.call(this,url,opts);
+   };
+   gh.setHook({beforePatch:async()=>{gh.remoteWrite(d=>{d.projects[0].ideas.push({id:'idea_repair_survive',title:'REMOTE DURING REPAIR 502',desc:'',createdAt:new Date().toISOString()});});}});
+   env.w.eval(`change(${JSON.stringify(P0id)},d=>{d.ideas.push({id:'idea_local_repair',title:'LOCAL DURING REPAIR 502',desc:'',createdAt:new Date().toISOString()});})`);
+   ok(await until(()=>!failRepairOnce&&env.w.localStorage.getItem('rg3_repair')!==null,6000),'repair state persisted in rg3_repair when repair fetch hits 502');
+   env.w.eval(`ACT.syncNow();`);
+   ok(await until(()=>{const ids=gh.doc().projects[0].ideas.map(i=>i.id);return ids.includes('idea_repair_survive')&&ids.includes('idea_local_repair')&&!env.w.localStorage.getItem('rg3_repair');},6000),'after 502 during repair, retry recovers overwritten remote edit and clears rg3_repair');
+   env.w.fetch=origFetch;
+
+   // 25f. beforeunload warns when pending changes exist; multi-tab storage sync; connect rollback; disconnect cleanup
+   env.w.eval(`PENDING.push({id:'op_test',ts:Date.now()});`);
+   const buEv=new env.w.Event('beforeunload',{cancelable:true});
+   env.w.dispatchEvent(buEv);
+   ok(buEv.defaultPrevented,'beforeunload prevents silent unload while changes are pending');
+   env.w.eval(`PENDING.length=0;savePending();`);
+
+   env.w.localStorage.setItem('rg3_pending',JSON.stringify([{id:'op_other_tab',ts:Date.now()}]));
+   env.w.dispatchEvent(new env.w.StorageEvent('storage',{key:'rg3_pending'}));
+   ok(env.w.eval(`PENDING.length===1&&PENDING[0].id==='op_other_tab'&&BASE===null`),'storage event syncs rg3_pending from another tab and invalidates BASE');
+   env.w.eval(`PENDING.length=0;savePending();`);
+
+   env.w.eval(`disconnect();`);await tick();
+   ok(env.w.eval(`!ghToken&&BASE===null&&REPAIR===null&&_commitsEtag===null`),'disconnect clears token, BASE, REPAIR, and ETag');
+
+   // connect() rolls back token if pull() fails
+   const origFetch2=env.w.fetch;
+   env.w.fetch=async function(url,opts){
+     if(String(url).includes('/gists')){return {ok:false,status:500,statusText:'Server Error',headers:{get:()=>null},json:async()=>({message:'boom'}),text:async()=>'boom'};}
+     return origFetch2.call(this,url,opts);
+   };
+   env.w.eval(`ui.dialog={type:'sync',token:'bad_pull_tok',busy:false,msg:''};ACT.connect();`);
+   ok(await until(()=>env.w.eval(`ui.dialog&&!ui.dialog.busy&&/failed|error|boom|500|gist/i.test(ui.dialog.msg||'')`),4000),'connect reports pull failure in dialog');
+   ok(env.w.eval(`!ghToken&&!localStorage.getItem('rg_gh_token')`),'connect rolls back ghToken when initial load fails');
+   env.w.fetch=origFetch2;
+
+   ok(env.errors.length===0,'no errors in test 25: '+env.errors.slice(0,3).join('\n'));
+   env.w.close();
+  }
+
+  // ── 26. Elements edit/archive/restore, journal section edit + merge safety, blocked subtasks ──
+  console.log('26. element edit/archive, journal edit, blocked subtasks');
+  {const gh=makeGitHub(snapText);
+   const env=boot(gh,{timing:{cap:1000,wcap:1000,wcapH:100000},seed:ls=>seed(ls,{projects:[]},{rg_gh_token:'tok26',rg_gh_user:'tester',rg_gh_gist:'G'})});
+   ok(await until(()=>env.w.eval('S.projects.length')>0),'loaded');
+   const p0=snap.projects[0],P0id=p0.id;
+   const el0=p0.elements.find(e=>!e.archived&&e.status!=='abandoned');
+   const j0=p0.journal.find(j=>(j.sections||[]).length>=1);
+   const t0=p0.todos.find(t=>!t.archived&&t.status!=='done'&&t.status!=='failed'&&(t.subtasks||[]).some(s=>!s.archived&&s.status!=='done'));
+   const s0=t0.subtasks.find(s=>!s.archived&&s.status!=='done');
+
+   // 26a. Element edit (label, status, tag, desc), archive & restore sync via el.set without touching log/custom
+   const origLogLen=(el0.log||[]).length;
+   env.w.eval(`openDrawer({type:'element',pid:${JSON.stringify(P0id)},id:${JSON.stringify(el0.id)}})`);await tick();
+   const lblIn=env.doc.querySelector('.drawer textarea[data-in="title"]');
+   lblIn.value=el0.label+' EDIT';lblIn.dispatchEvent(new env.w.Event('change',{bubbles:true}));await tick();
+   const stSel=env.doc.querySelector('.drawer select[data-in="elStatus"]');
+   const altSt=[...stSel.options].map(o=>o.value).find(v=>v!==el0.status);
+   if(altSt){stSel.value=altSt;stSel.dispatchEvent(new env.w.Event('change',{bubbles:true}));await tick();}
+   env.w.eval(`startEdit(${JSON.stringify('el.desc|'+P0id+'|'+el0.id)});ui.edit.value='Updated element desc';commitDraft();`);await tick();
+   ok(await until(()=>{const e=gh.doc().projects[0].elements.find(x=>x.id===el0.id);return e&&e.label===el0.label+' EDIT'&&e.desc==='Updated element desc'&&(e.log||[]).length===origLogLen;},5000),'element edits sync via el.set while keeping activity log intact');
+   env.w.eval(`archiveItem('el',${JSON.stringify(P0id)},${JSON.stringify(el0.id)},null,true,'replaced')`);await tick();
+   ok(await until(()=>!!gh.doc().projects[0].elements.find(x=>x.id===el0.id).archived), 'element archive reaches GitHub');
+   env.w.eval(`openDialog({type:'parch',pid:${JSON.stringify(P0id)}})`);await tick();
+   ok(!!env.doc.querySelector(`.dlg [data-act="restore"][data-kind="el"][data-id="${el0.id}"]`),'archived element has Restore button in project archive dialog');
+   click(env,`.dlg [data-act="restore"][data-kind="el"][data-id="${el0.id}"]`);await tick();
+   ok(await until(()=>!gh.doc().projects[0].elements.find(x=>x.id===el0.id).archived),'element restore reaches GitHub');
+   env.w.eval(`closeDialog();`);await tick();
+
+   // 26b. Journal section edit syncs via jsec.set and preserves concurrent remote section on the same day!
+   const sec0=j0.sections[0];
+   gh.setHook({beforePatch:async()=>{gh.remoteWrite(d=>{const je=d.projects[0].journal.find(x=>x.date===j0.date);je.sections.push({id:'js_remote_same_day',title:'Remote Sibling',content:'Keep me'});});}});
+   env.w.eval(`openDrawer({type:'entry',pid:${JSON.stringify(P0id)},id:${JSON.stringify(j0.id)}})`);await tick();
+   click(env,'.drawer [data-act="editSec"]');await tick();
+   env.w.eval(`ui.edit.title='Edited Section Title';ui.edit.value='Edited Section Body';commitDraft();`);await tick();
+   ok(await until(()=>{const je=gh.doc().projects[0].journal.find(x=>x.date===j0.date);const s=je.sections.find(x=>x.id===sec0.id);return s&&s.title==='Edited Section Title'&&s.content==='Edited Section Body'&&je.sections.some(x=>x.id==='js_remote_same_day');},6000),'journal section edit syncs via jsec.set AND preserves concurrent remote section on same day');
+
+   // 26c. Blocked subtask with blockedBy, search match, and auto-clear when leaving blocked
+   env.w.eval(`ACT.setStepStatus({dataset:{pid:${JSON.stringify(P0id)},id:${JSON.stringify(t0.id)},sid:${JSON.stringify(s0.id)},v:'blocked'}})`);await tick();
+   ok(env.doc.querySelector('.dlg h2')?.textContent.includes('blocked'),'setting step to blocked opens reason dialog');
+   env.w.eval(`ui.dialog.reason='WAIT_PRIMER_909';ACT.doFail();`);await tick();
+   ok(await until(()=>{const s=gh.doc().projects[0].todos.find(t=>t.id===t0.id).subtasks.find(x=>x.id===s0.id);return s.status==='blocked'&&s.blockedBy==='WAIT_PRIMER_909';},5000),'blocked step with blockedBy syncs to GitHub');
+   env.w.eval(`ui.q='WAIT_PRIMER_909';renderNow();`);
+   ok(env.w.eval(`todoHit(findT(${JSON.stringify(P0id)},${JSON.stringify(t0.id)}),S.data[${JSON.stringify(P0id)}])`),'search finds blocked subtask by blockedBy reason');
+   env.w.eval(`ui.q='';ACT.setStepStatus({dataset:{pid:${JSON.stringify(P0id)},id:${JSON.stringify(t0.id)},sid:${JSON.stringify(s0.id)},v:'in_progress'}})`);await tick();
+   ok(await until(()=>{const s=gh.doc().projects[0].todos.find(t=>t.id===t0.id).subtasks.find(x=>x.id===s0.id);return s.status==='in_progress'&&!('blockedBy' in s);},5000),'leaving blocked clears blockedBy on step');
+
+   ok(env.errors.length===0,'no errors in test 26: '+env.errors.slice(0,3).join('\n'));
    env.w.close();
   }
   console.log(`\nTOTAL: ${pass} passed, ${fail} failed`);
